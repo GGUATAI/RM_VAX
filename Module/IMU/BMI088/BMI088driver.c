@@ -14,6 +14,8 @@
 #include "BMI088reg.h"
 #include "BMI088Middleware.h"
 
+#include "filter.h"
+
 float BMI088_ACCEL_SEN = BMI088_ACCEL_6G_SEN;
 float BMI088_GYRO_SEN = BMI088_GYRO_2000_SEN;
 
@@ -25,7 +27,9 @@ float gyroDiff[3], gNormDiff;
 uint8_t caliOffset = 1;
 int16_t caliCount = 0;
 
-IMU_Data_t BMI088;
+low_pass_filter_t accel_row_filter[3];
+
+IMU_data_t BMI088;
 
 #if defined(BMI088_USE_SPI)
 
@@ -114,7 +118,7 @@ static uint8_t write_BMI088_gyro_reg_data_error[BMI088_WRITE_GYRO_REG_NUM][3] =
 
 		};
 
-static void Calibrate_MPU_Offset( IMU_Data_t *bmi088 );
+static void Calibrate_MPU_Offset( IMU_data_t *bmi088 );
 
 static uint8_t BMI088_Base_Init( SPI_HandleTypeDef *bmi088_SPI, uint8_t calibrate )
 {
@@ -153,7 +157,7 @@ void BMI088_Init( SPI_HandleTypeDef *bmi088_SPI, uint8_t calibrate )
 }
 
 // 校准零漂
-void Calibrate_MPU_Offset( IMU_Data_t *bmi088 )
+void Calibrate_MPU_Offset( IMU_data_t *bmi088 )
 {
 	static float startTime;
 	static uint16_t CaliTimes = 6000; // 需要足够多的数据才能得到有效陀螺仪零偏校准结果
@@ -297,15 +301,15 @@ void Calibrate_MPU_Offset( IMU_Data_t *bmi088 )
 
 		bmi088_raw_temp = ( int16_t )( ( buf[1] ) << 8 ) | buf[0];
 		bmi088->Accel[0] = bmi088_raw_temp * BMI088_ACCEL_SEN * bmi088->AccelScale;
-		bmi088->AccelOffset[0] = bmi088->AccelOffset[0] * 0.8f + bmi088->Accel[0] * 0.2f;//加速度一阶低通滤波
+		bmi088->AccelOffset[0] = bmi088->AccelOffset[0] * 0.75f + bmi088->Accel[0] * 0.25f;//加速度一阶低通滤波
 
 		bmi088_raw_temp = ( int16_t )( ( buf[3] ) << 8 ) | buf[2];
 		bmi088->Accel[1] = bmi088_raw_temp * BMI088_ACCEL_SEN * bmi088->AccelScale;
-		bmi088->AccelOffset[1] = bmi088->AccelOffset[1] * 0.8f + bmi088->Accel[1] * 0.2f;//加速度一阶低通滤波
+		bmi088->AccelOffset[1] = bmi088->AccelOffset[1] * 0.75f + bmi088->Accel[1] * 0.25f;//加速度一阶低通滤波
 
 		bmi088_raw_temp = ( int16_t )( ( buf[5] ) << 8 ) | buf[4];
 		bmi088->Accel[2] = bmi088_raw_temp * BMI088_ACCEL_SEN * bmi088->AccelScale;
-		bmi088->AccelOffset[2] = bmi088->AccelOffset[2] * 0.8f + bmi088->Accel[2] * 0.2f;//加速度一阶低通滤波
+		bmi088->AccelOffset[2] = bmi088->AccelOffset[2] * 0.75f + bmi088->Accel[2] * 0.25f;//加速度一阶低通滤波
 
 		DWT_Delay( 0.0005 );
 	}
@@ -406,7 +410,7 @@ uint8_t BMI088_Gyro_Init( void )
 	return BMI088_NO_ERROR;
 }
 
-void BMI088_Read( IMU_Data_t *bmi088 )
+void BMI088_Read( IMU_data_t *bmi088 )
 {
 	static uint8_t buf[8] = { 0, 0, 0, 0, 0, 0 };
 	static int16_t bmi088_raw_temp;

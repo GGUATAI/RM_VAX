@@ -16,6 +16,7 @@
 
 #include "Remote_Control_Task.h"
 
+#include "Chassis_Leg_Task.h"
 #include "Chassis_R_Task.h"
 #include "Chassis_L_Task.h"
 #include "Observe_Task.h"
@@ -23,6 +24,21 @@
 #include "Gimbal_Task.h"
 
 #include "gpio.h"
+
+#include "VMC_calc.h"
+#include "LPF.h"
+#include "filter.h"
+#include "pid.h"
+
+ramp_init_config_t chassis_ramp_config_wheel_speed = {
+		.decrease_value = 0.05f,
+		.increase_value = 0.0025f,
+		.frame_period = 0.001f,
+		.max_value = 0.0f,
+		.min_value = 0.0f,
+		.ramp_state = SLOPE_FIRST_REAL, };
+
+ramp_function_source_t *chassis_wheel_ramp_speed;
 
 osThreadId_t remote_control_task_handel;
 
@@ -44,22 +60,24 @@ uint32_t remote_control_diff;
 
 void Remote_Control_Task( void *argument )
 {
-	uint32_t time = osKernelGetTickCount( );
 	static uint32_t RC_DWT = 0;
-    static float dt = 0;
-    dt = DWT_GetDeltaT(&RC_DWT);
-	static uint32_t remoter_last_rx_time = 0;
+	static float dt = 0;
+	static uint8_t x_flag = 0;
+	static uint8_t xx_flag = 0;
+
+	static uint8_t x_cnt = 0;
+	static uint8_t xx_cnt = 0;
+	dt = DWT_GetDeltaT( &RC_DWT );
+
+	chassis_wheel_ramp_speed = ramp_init( &chassis_ramp_config_wheel_speed );
+
+	uint32_t time = osKernelGetTickCount( );
 	while( 1 )
 	{
-		//		if(remoter.sbus_recever_time - remoter_last_rx_time <= 500 && remoter.sbus_recever_time != 0)
-		//		{
-		//			sbus_frame_parse (&remoter, remoter_buff);
-		//			remoter_last_rx_time = remoter.sbus_recever_time;
-		//		}
 
 		sbus_frame_parse( &remoter, remoter_buff );
-		dt = DWT_GetDeltaT(&RC_DWT);
-		if( (remoter.toggle.SF == RC_SW_UP) && (remoter.online == 1) )
+		dt = DWT_GetDeltaT( &RC_DWT );
+		if( ( remoter.toggle.SF == RC_SW_UP ) && ( remoter.online == 1 ) )
 		{
 			chassis_move.start_flag = 1;
 		}
@@ -68,115 +86,171 @@ void Remote_Control_Task( void *argument )
 			chassis_move.start_flag = 0;
 			chassis_move.x_filter = 0.0f;
 			chassis_move.x_set = chassis_move.x_filter;
-			chassis_move.leg_set = LEG_INIT;
+			chassis_move.leg_set = leg_init_set;
 			chassis_move.turn_set = chassis_move.total_yaw;
-//            gimbal_motor_tar_pos[0] = chassis_move.joint_motor[4].para.pos;
-//            gimbal_motor_tar_pos[1] = chassis_move.joint_motor[5].para.pos;
+			gimbal_motor_tar_pos[0] = chassis_move.joint_motor[4].para.pos;
+			gimbal_motor_tar_pos[1] = chassis_move.joint_motor[5].para.pos;
 		}
-//		vofa_demo (left.torque_set[1], left.torque_set[0],
-//				   chassis_move.wheel_motor[0].wheel_T, chassis_move.wheel_motor[1].wheel_T);
 		switch( remoter.toggle.SA )
 		{
 			case RC_SW_UP:
 				if( remoter.rc.ch[RC_CH_RY] )
 				{
-					chassis_move.leg_set += ( float )remoter.rc.ch[RC_CH_RY] * 0.0000001f; // 调腿长
-					chassis_move.leg_change_flag = 1;
+					chassis_move.leg_set += ( float )remoter.rc.ch[RC_CH_RY] * 0.0000004f; // 调腿长
+					chassis_move.leg_length_change_flag = 1;
 				}
 				else
 				{
-					chassis_move.leg_change_flag = 0;
+					chassis_move.leg_length_change_flag = 0;
 				}
-				if( chassis_move.leg_set > LEG_MAX )
+				if( chassis_move.leg_set > leg_max_set )
 				{
-					chassis_move.leg_set = LEG_MAX;
+					chassis_move.leg_set = leg_max_set;
 				}
-				else if( chassis_move.leg_set < LEG_MIN )
+				else if( chassis_move.leg_set < leg_min_set )
 				{
-					chassis_move.leg_set = LEG_MIN;
+					chassis_move.leg_set = leg_min_set;
 				}
 				if( remoter.toggle.SB == RC_SW_MID )
 				{
-					chassis_move.leg_set = LEG_INIT;
+					chassis_move.leg_set = leg_init_set;
 				}
 				break;
 			case RC_SW_MID:
-				chassis_move.v_set = ( float )remoter.rc.ch[RC_CH_RY] * 0.0012f;
-				chassis_move.x_set += chassis_move.v_set * 0.00125f;
-				chassis_move.turn_set -= ( float )remoter.rc.ch[RC_CH_RX] * 0.00001f;
-//            data_view[9] = chassis_move.v_set;
 
-//				gimbal_motor_tar_pos[0] -=(float)remoter.rc.ch[RC_CH_RX] * 0.0001f;
-//				if(gimbal_motor_tar_pos[0] > 1) gimbal_motor_tar_pos[0] = 1;
-//				else if(gimbal_motor_tar_pos[0] < -0.6f) gimbal_motor_tar_pos[0] = -0.6f;
-//
-//				gimbal_motor_tar_pos[0] -=(float)remoter.rc.ch[RC_CH_LX] * 0.0001f;
-//				if(gimbal_motor_tar_pos[0] > PI/2) gimbal_motor_tar_pos[0] = PI/2;
-//				else if(gimbal_motor_tar_pos[0] < -PI/2) gimbal_motor_tar_pos[0] = -PI/2;
-//
-//				gimbal_motor_tar_pos[1] = map_range ((float )remoter.rc.ch[RC_CH_LY],-671,671,-0.6,1);
-//
-//				data_view[10] = gimbal_motor_tar_pos[0];
-//				data_view[11] = gimbal_motor_tar_pos[1];
+				chassis_move.v_set = ramp_calc( chassis_wheel_ramp_speed, ( ( float )remoter.rc.ch[RC_CH_RY] *
+																			0.0025f ) );
+				
+				chassis_move.x_set = 0.0f;
+
+//				if( chassis_move.v_set == 0.0f )
+//				{
+//					if( x_cnt < 50 )
+//					{
+//						x_cnt++;
+//					}
+//					if( x_cnt == 50 )
+//					{
+//						xx_flag = 1;
+//					}
+//					nomotion_flag++;
+//				}
+//				else
+//				{
+//					nomotion_flag = 0;
+//					x_cnt = 0;
+//					xx_flag = 0;
+//				}
+
+//				if( ( user_abs( chassis_move.v_set - chassis_move.v_filter ) <
+//					  0.0125f ) )//&& (chassis_move.v_set != 0.0f))
+//				{
+//					if( xx_cnt < 25 )
+//					{
+//						xx_cnt++;
+//					}
+//					if( xx_cnt == 25 )
+//					{
+//						x_flag = 1;
+//					}
+//				}
+//				else
+//				{
+//					x_flag = 0;
+//					xx_cnt = 0;
+//				}
+
+//				if( nomotion_flag > 1000 )
+//				{
+//					chassis_move.x_set += chassis_move.v_set * 0.001f;
+//				}
+//				else
+//				{
+//					if( x_flag == 0 )
+//					{
+//						chassis_move.x_set += chassis_move.v_set * 0.001f;//chassis_move.x_set = 0.0f;
+//					}
+//					else if( ( x_flag == 1 ) && ( chassis_move.v_set == 0.0f ) )
+//					{
+//						if( xx_flag == 1 )
+//						{
+//							chassis_move.x_set = chassis_move.x_filter;
+//						}
+//						xx_flag = 0;
+//					}
+
+//					if( chassis_move.start_flag == 0 )
+//					{
+//						chassis_move.x_set = 0.0f;
+//					}
+//				}
+
+				chassis_move.wz_set = -( float )remoter.rc.ch[RC_CH_RX] * 0.00125f;
+
+				if( chassis_move.wz_set != 0 )
+				{
+					chassis_move.turn_set = chassis_move.total_yaw + chassis_move.wz_set;
+				}
+				
 				break;
 			case RC_SW_DOWN:
-
+				DM_Motor_DISABLE( &hfdcan1, chassis_move.joint_motor[2].para.id, chassis_move.joint_motor[2].mode );
+				DM_Motor_DISABLE( &hfdcan1, chassis_move.joint_motor[3].para.id, chassis_move.joint_motor[3].mode );
+				DM_Motor_DISABLE( &hfdcan1, chassis_move.joint_motor[0].para.id, chassis_move.joint_motor[0].mode );
+				DM_Motor_DISABLE( &hfdcan1, chassis_move.joint_motor[1].para.id, chassis_move.joint_motor[1].mode );
 				break;
 			default:
 				break;
 		}
-		switch (remoter.toggle.SB)
+		switch( remoter.toggle.SB )
 		{
-		 case RC_SW_DOWN:
-		enable_motor_mode( &hfdcan1, chassis_move.joint_motor[2].para.id, chassis_move.joint_motor[2].mode );
-		enable_motor_mode( &hfdcan1, chassis_move.joint_motor[3].para.id, chassis_move.joint_motor[3].mode );
-		enable_motor_mode( &hfdcan1, chassis_move.joint_motor[0].para.id, chassis_move.joint_motor[0].mode );
-		enable_motor_mode( &hfdcan1, chassis_move.joint_motor[1].para.id, chassis_move.joint_motor[1].mode );
-			 break;
-		 default:
+			case RC_SW_DOWN:
+				DM_Motor_ENABLE( &hfdcan1, chassis_move.joint_motor[2].para.id, chassis_move.joint_motor[2].mode );
+				DM_Motor_ENABLE( &hfdcan1, chassis_move.joint_motor[3].para.id, chassis_move.joint_motor[3].mode );
+				DM_Motor_ENABLE( &hfdcan1, chassis_move.joint_motor[0].para.id, chassis_move.joint_motor[0].mode );
+				DM_Motor_ENABLE( &hfdcan1, chassis_move.joint_motor[1].para.id, chassis_move.joint_motor[1].mode );
+				break;
+			default:
 				break;
 		}
-        switch (remoter.toggle.SC)
-        {
-        case RC_SW_DOWN:
-            remoter.rc.ch[RC_CH_LX] += 8;
-            gimbal_motor_tar_pos[0] -= (float)remoter.rc.ch[RC_CH_LX] * 0.00001f;
-            if (gimbal_motor_tar_pos[0] > PI / 2)
-            {
-                gimbal_motor_tar_pos[0] = PI / 2;
-            }
-            else if (gimbal_motor_tar_pos[0] < -PI / 2)
-            {
-                gimbal_motor_tar_pos[0] = -PI / 2;
-            }
+		switch( remoter.toggle.SC )
+		{
+			case RC_SW_DOWN:
+				remoter.rc.ch[RC_CH_LX] += 8;
+				gimbal_motor_tar_pos[0] -= ( float )remoter.rc.ch[RC_CH_LX] * 0.00001f;
+				if( gimbal_motor_tar_pos[0] > PI / 2 )
+				{
+					gimbal_motor_tar_pos[0] = PI / 2;
+				}
+				else if( gimbal_motor_tar_pos[0] < -PI / 2 )
+				{
+					gimbal_motor_tar_pos[0] = -PI / 2;
+				}
 
-            gimbal_motor_tar_pos[1] = map_range((float)remoter.rc.ch[RC_CH_LY], -671, 671, -0.6, 1);
-            switch (remoter.toggle.SD)
-            {
-            case RC_SW_UP:
-                break;
+				gimbal_motor_tar_pos[1] = map_range( ( float )remoter.rc.ch[RC_CH_LY], -671, 671, -0.6, 1 );
+				switch( remoter.toggle.SD )
+				{
+					case RC_SW_UP:
+						break;
 //            case RC_SW_MID:
 //                Power_OUT1_ON;
 //                break;
 //            case RC_SW_DOWN:
 //                Power_OUT1_OFF;
 //                break;
-            default:
-                break;
-            }
-            break;
-        case RC_SW_MID:
-            gimbal_motor_tar_pos[0] = map_range(pc_rx_communicate.motor_yaw, -1, 1, -PI / 2, PI / 2);
-            gimbal_motor_tar_pos[1] = map_range(pc_rx_communicate.motor_pitch, -1, 1, -0.6, 0.6);
+					default:
+						break;
+				}
+				break;
+			case RC_SW_MID:
+				gimbal_motor_tar_pos[0] = map_range( pc_rx_communicate.motor_yaw, -1, 1, -PI / 2, PI / 2 );
+				gimbal_motor_tar_pos[1] = map_range( pc_rx_communicate.motor_pitch, -1, 1, -0.6, 0.6 );
 //            if (pc_rx_communicate.shoot)
 //                Power_OUT1_ON;
 //            else
 //                Power_OUT1_OFF;
-            break;
-        }
-		// 671
-
-//        vofa_send_indefinite_len_data(data_view, DATA_VIEW_SEND_LEN);
+				break;
+		}
 
 		remote_control_diff = osKernelGetTickCount( ) - time;
 		time = osKernelGetTickCount( );
@@ -211,7 +285,6 @@ void Remote_Control_Task( void *argument )
 //            HAL_UARTEx_ReceiveToIdle_DMA(&huart7, rx2_buff, BUFF_REMOTER_SIZE * 2); // 接收完毕后重启
 //            memcpy(&LQR_K_R, rx2_buff + 2, sizeof(float) * 12);
 //            memcpy(&LQR_K_L, rx2_buff + 2, sizeof(float) * 12);
-//            data_view[14]++;
 //            memset(rx2_buff, 0, BUFF_REMOTER_SIZE * 2);
 //            chassis_move.x_filter = 0;
 //            chassis_move.turn_set = chassis_move.total_yaw;

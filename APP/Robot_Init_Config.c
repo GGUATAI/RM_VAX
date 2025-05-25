@@ -15,35 +15,44 @@
 #include "sbus.h"
 #include "ws2812.h"
 
-void V_OS_Task_Init(void)
+void V_OS_Task_Init( void )
 {
-    INS_Init();
-    Observe_Init();
-	Remote_Control_Init();
-	Gimbal_Init();
-    Chassis_L_Init();
-    Chassis_R_Init();
-	Message_Center_Init();
+	INS_Init( );
+	Observe_Init( );
+	Remote_Control_Init( );
+	Gimbal_Init( );
+	Chassis_L_Init( );
+	Chassis_R_Init( );
+	Message_Center_Init( );
 }
 
-void V_MCU_Init(void)
+void V_MCU_Init( void )
 {
-	DWT_Init(480);
-	BMI088_Init(&hspi2,0);
+	DWT_Init( 480 );
+	BMI088_Init( &hspi2, 0 );
 
-	FDCAN1_Config();
-	FDCAN2_Config();
-	FDCAN3_Config();
+	FDCAN1_Config( );
+	FDCAN2_Config( );
+	FDCAN3_Config( );
 }
 
-void V_Device_Init(void)
+static const float roll_target = 0.0302489772f;
+
+void V_Device_Init( void )
 {
-    ws2812_instance = WS2812_Init(ws2812_config);
-	SBUS_Init(&huart5);
-	Leg_Pensation_Init(&Roll_Pid, &Tp_Pid, &Turn_Pid);   // 补偿pid初始化
-	HAL_TIM_PWM_Start(&htim1, TIM_CHANNEL_1);
-	HAL_TIM_PWM_Start(&htim1, TIM_CHANNEL_3);
-	HAL_TIM_PWM_Start(&htim2, TIM_CHANNEL_1);
-	HAL_TIM_PWM_Start(&htim2, TIM_CHANNEL_3);
+	ws2812_instance = WS2812_Init( ws2812_config );
+	SBUS_Init( &huart5 );
+	Leg_Pensation_Init( &leg_Tp_pid, &leg_turn_pid);   // 补偿pid初始化
+	HAL_TIM_PWM_Start_IT( &htim1, TIM_CHANNEL_1 );//1Hz mid360 100msHigh 900msLow
+	HAL_TIM_PWM_Start_IT( &htim1, TIM_CHANNEL_3 );
+	HAL_TIM_PWM_Start_IT( &htim2, TIM_CHANNEL_1 );//10Hz haser
+	HAL_TIM_PWM_Start_IT( &htim2, TIM_CHANNEL_3 );
+
+	chassis_move.leg_set = leg_init_set;
+	chassis_move.x_set = 0.0f;
+	chassis_move.v_set = 0.0f;
+	chassis_move.turn_set = chassis_move.total_yaw;
+	chassis_move.roll_set = roll_target;
+//	HAL_TIM_PWM_Start(&htim12, TIM_CHANNEL_2);
 }
 

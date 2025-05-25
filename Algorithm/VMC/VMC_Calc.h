@@ -4,15 +4,13 @@
 #include "main.h"
 
 #include "INS_Task.h"
+#include "filter.h"
 
 typedef struct
 {
 	/*左右两腿的公共参数，固定不变*/
 	float l5; // AE长度 //单位为m
-	float l1; // 单位为m
-	float l2; // 单位为m
-	float l3; // 单位为m
-	float l4; // 单位为m
+	float l1,l2,l3,l4; // 单位为m
 
 	float XB, YB; // B点的坐标
 	float XD, YD; // D点的坐标
@@ -36,9 +34,14 @@ typedef struct
 
 	float inv_j11, inv_j12, inv_j21, inv_j22; // 关节空间力到笛卡尔空间的力的雅可比矩阵系数
 	float mea_F, mea_Tp, p;                   // 逆解算用到的参数
+	float dd_z_wheel,d_z_wheel;
+	float dd_z_M, d_z_M;
+
+	float height,d_height;
 
 	float F0;
 	float Tp;
+	float T1,T2;
 
 	float pitch;
 	float d_pitch;
@@ -61,10 +64,15 @@ typedef struct
 
 	float F_N; // 支持力
 
-	uint8_t OffGround_flag; // 离地标志
-	uint8_t first_flag;
+	float wheel_m;
+
+	uint8_t first_init_flag; //初始化标志
+	uint8_t off_ground_flag; // 离地标志
 	uint8_t leg_flag; // 腿长完成标志
 }vmc_leg_t;
+
+extern moving_average_filter_t F_N_L_filter;
+extern moving_average_filter_t F_N_R_filter;
 
 extern void VMC_Init( vmc_leg_t *vmc ); // 给杆长赋值
 
@@ -73,11 +81,11 @@ extern void VMC_Calc_Base_Data_Left( vmc_leg_t *vmc, INS_t *ins, float dt );
 
 extern void VMC_Calc_T_Joint( vmc_leg_t *vmc ); // 计算期望的关节输出力矩
 
-extern uint8_t Ground_Detection_R( vmc_leg_t *vmc, INS_t *ins ); // 右腿离地检测
-extern uint8_t Ground_Detection_L( vmc_leg_t *vmc, INS_t *ins ); // 左腿离地检测
+extern void VMC_FN_Ground_Detection_R( vmc_leg_t *vmc,moving_average_filter_t *filter,float dead_line); // 右腿离地检测
+extern void VMC_FN_Ground_Detection_L( vmc_leg_t *vmc,moving_average_filter_t *filter,float dead_line); // 左腿离地检测
 
 extern float LQR_K_Calc( float *coe, float len );
 
-extern float Leg_Force_Calc( vmc_leg_t *vmc, float T1, float T2 );
+extern void Leg_Force_Calc( vmc_leg_t *vmc );
 
 #endif

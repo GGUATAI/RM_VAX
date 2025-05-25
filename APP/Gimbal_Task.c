@@ -37,15 +37,15 @@ void Gimbal_Task(void *argument)
 
 	//	set_zero_point(&hfdcan1, chassis_move . joint_motor[4] . para . id, chassis_move . joint_motor[4] . mode);
 	//	set_zero_point(&hfdcan1, chassis_move . joint_motor[5] . para . id, chassis_move . joint_motor[5] . mode);
-	for( int j = 0; j < 10; j++ )
-	{
-		enable_motor_mode( &hfdcan1, chassis_move.joint_motor[4].para.id, chassis_move.joint_motor[4].mode );
-	}
-	osDelay( 200 );
-	for( int j = 0; j < 10; j++ )
-	{
-		enable_motor_mode( &hfdcan1, chassis_move.joint_motor[5].para.id, chassis_move.joint_motor[5].mode );
-	}
+//	for( int j = 0; j < 10; j++ )
+//	{
+//		DM_Motor_ENABLE( &hfdcan1, chassis_move.joint_motor[4].para.id, chassis_move.joint_motor[4].mode );
+//	}
+//	osDelay( 200 );
+//	for( int j = 0; j < 10; j++ )
+//	{
+//		DM_Motor_ENABLE( &hfdcan1, chassis_move.joint_motor[5].para.id, chassis_move.joint_motor[5].mode );
+//	}
 	
     gimbal_motor_tar_pos[0] = 0;
     gimbal_motor_tar_pos[1] = 0;
@@ -70,20 +70,121 @@ void Gimbal_Task(void *argument)
         {
             memcpy(&pc_rx_communicate, rx_buf, sizeof(pc_rx_communicate));
         }
-		if (chassis_move . start_flag) {
-			mit_ctrl (&hfdcan1, chassis_move . joint_motor[4] . para . id, gimbal_motor_tar_pos[0], 0.1f, 4.0f, 0.5f,
-			          0.0f);
-			mit_ctrl (&hfdcan1, chassis_move . joint_motor[5] . para . id, gimbal_motor_tar_pos[1], 0.1f, 4.0f, 0.5f,
-			          0.0f);//left.torque_set[1]
-		}
-		else {
-			mit_ctrl (&hfdcan1, chassis_move . joint_motor[4] . para . id, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
-			mit_ctrl (&hfdcan1, chassis_move . joint_motor[5] . para . id, 0.0f, 0.0f, 0.0f, 0.0f,
-			          0.0f);//left.torque_set[1]
-		}
+//		if (chassis_move . start_flag) {
+//			DM_MIT_Control (&hfdcan1, chassis_move . joint_motor[4] . para . id, gimbal_motor_tar_pos[0], 0.1f, 4.0f, 0.5f,
+//			          0.0f);
+//			DM_MIT_Control (&hfdcan1, chassis_move . joint_motor[5] . para . id, gimbal_motor_tar_pos[1], 0.1f, 4.0f, 0.5f,
+//			          0.0f);//chassis_left_leg.torque_set[1]
+//		}
+//		else {
+//			DM_MIT_Control (&hfdcan1, chassis_move . joint_motor[4] . para . id, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
+//			DM_MIT_Control (&hfdcan1, chassis_move . joint_motor[5] . para . id, 0.0f, 0.0f, 0.0f, 0.0f,
+//			          0.0f);//chassis_left_leg.torque_set[1]
+//		}
+		
+		vofa_send_indefinite_len_data(data_view,DATA_VIEW_SEND_LEN);
+		
 		gimbal_diff = osKernelGetTickCount() - time;
 		time = osKernelGetTickCount();
 		osDelayUntil(time + GIMBAL_TASK_PERIOD);
     }
     /* USER CODE END gimbal_task */
 }
+
+//volatile uint16_t  varl=0;
+//volatile uint16_t  var_Exp=0;
+//volatile uint16_t  global_time;
+//char snum[7];
+//volatile uint16_t  shorttt=0;
+//
+//char gprmcStr[7]="$GPRMC,";
+//int chckNum=0;
+//char chckNumChar[2];
+//
+//int ss=0;
+//int mm=0;
+//int hh=0;
+//
+//unsigned char result;
+//int i;
+//int checkNum(const char *gprmcContext)
+//{
+//	if (gprmcContext == NULL)
+//	{
+//		return -1;
+//	}
+//
+//	result = gprmcContext[1];
+//
+//	for (i = 2; gprmcContext[i] != '*' && gprmcContext[i] != '\0'; i++)
+//	{
+//		result ^= gprmcContext[i];
+//	}
+//
+//	if (gprmcContext[i] != '*')
+//	{
+//		printf("No '*' found in the string.\n");
+//		return -1;
+//	}
+//
+//	//printf("Final result before returning: %02X\n", result);
+//	return result;
+//}
+//
+//char value_1[100]="";
+//char value_2[100]="";
+//char value_time[10]="";
+//
+//char test[100]="$GPRMC,004015,A,2812.0498,N,11313.1361,E,0.0,180.0,150122,3.9,W,A*";
+//void TIM3_IRQHandler(void)
+//{
+//
+//
+//	if (TIM_GetITStatus(TIM3, TIM_IT_Update) != RESET)
+//	{
+//		TIM_ClearITPendingBit(TIM3, TIM_IT_Update  );
+//		LED1=!LED1;
+//		TIM2->CNT=TIM2->ARR/2;
+//
+//		PCout(13)=0;
+//	}
+//
+//
+//	//global_time++;
+//	//shorttt=0;
+//	//sprintf(snum, "%06d", global_time);
+//	//snum[6]=0;
+//	//printf("$GPRMC,");
+//	//printf(snum);
+//	//printf(".00,A,2237.496474,N,11356.089515,E,0.0,225.5,310518,2.3,W,A*23\n");
+//
+//
+//
+//	//************************************* add *********************************************
+//	//UTCtime format: hhmmss
+//
+//	if(ss<59){
+//		ss++;
+//	}else{
+//		ss=0;
+//		if(mm<59){
+//			mm++;
+//		}else{
+//			mm=0;
+//			if(hh<23){
+//				hh++;
+//			}else{
+//				hh=0;
+//			}
+//		}
+//	}
+//
+//	sprintf(value_2, "%s%02d%02d%02d%s", gprmcStr, hh, mm, ss, ".00,A,2237.496474,N,11356.089515,E,0.0,225.5,230520,2.3,W,A*");
+//	strcpy(value_1,value_2);
+//	chckNum =checkNum(value_1);
+//	sprintf(chckNumChar, "%02X", chckNum);
+//	printf("%s", value_2);
+//	printf("%s\n", chckNumChar);
+//
+//
+//}

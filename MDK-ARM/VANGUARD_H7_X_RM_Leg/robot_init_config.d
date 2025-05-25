@@ -47,11 +47,11 @@ vanguard_h7_x_rm_leg\robot_init_config.o: D:\Keil_v5\ARM\ARMCOMPLIER506\Bin\..\i
 vanguard_h7_x_rm_leg\robot_init_config.o: D:\Keil_v5\ARM\ARMCOMPLIER506\Bin\..\include\stdlib.h
 vanguard_h7_x_rm_leg\robot_init_config.o: D:\Keil_v5\ARM\ARMCOMPLIER506\Bin\..\include\string.h
 vanguard_h7_x_rm_leg\robot_init_config.o: ../Core/Inc/../../APP/Frame_Config.h
-vanguard_h7_x_rm_leg\robot_init_config.o: ../Core/Inc/../../APP/../Core/Inc/main.h
 vanguard_h7_x_rm_leg\robot_init_config.o: ../Middlewares/ST/ARM/DSP/Inc/arm_math.h
 vanguard_h7_x_rm_leg\robot_init_config.o: D:\Keil_v5\ARM\ARMCOMPLIER506\Bin\..\include\float.h
 vanguard_h7_x_rm_leg\robot_init_config.o: D:\Keil_v5\ARM\ARMCOMPLIER506\Bin\..\include\limits.h
 vanguard_h7_x_rm_leg\robot_init_config.o: ../Algorithm/Basic_Function/user_lib.h
+vanguard_h7_x_rm_leg\robot_init_config.o: ../Core/Inc/main.h
 vanguard_h7_x_rm_leg\robot_init_config.o: ../Middlewares/Third_Party/FreeRTOS/Source/CMSIS_RTOS_V2/cmsis_os.h
 vanguard_h7_x_rm_leg\robot_init_config.o: ../Middlewares/Third_Party/FreeRTOS/Source/include/FreeRTOS.h
 vanguard_h7_x_rm_leg\robot_init_config.o: ../Core/Inc/FreeRTOSConfig.h
@@ -74,6 +74,7 @@ vanguard_h7_x_rm_leg\robot_init_config.o: ../Algorithm/EKF/QuaternionEKF.h
 vanguard_h7_x_rm_leg\robot_init_config.o: ../Algorithm/Kalman/kalman_filter.h
 vanguard_h7_x_rm_leg\robot_init_config.o: ..\APP\Observe_Task.h
 vanguard_h7_x_rm_leg\robot_init_config.o: ../Algorithm/VMC/VMC_Calc.h
+vanguard_h7_x_rm_leg\robot_init_config.o: ../Algorithm/Filter/filter.h
 vanguard_h7_x_rm_leg\robot_init_config.o: ..\APP\Remote_Control_Task.h
 vanguard_h7_x_rm_leg\robot_init_config.o: ../Module/SBUS/sbus.h
 vanguard_h7_x_rm_leg\robot_init_config.o: ../BSP/USART/bsp_usart.h
@@ -84,6 +85,7 @@ vanguard_h7_x_rm_leg\robot_init_config.o: ../Module/Motor/DM_Motor/dm_motor.h
 vanguard_h7_x_rm_leg\robot_init_config.o: ../BSP/CAN/bsp_can.h
 vanguard_h7_x_rm_leg\robot_init_config.o: ../Core/Inc/fdcan.h
 vanguard_h7_x_rm_leg\robot_init_config.o: ../Algorithm/PID/pid.h
+vanguard_h7_x_rm_leg\robot_init_config.o: ../Algorithm/PID/digital_pid.h
 vanguard_h7_x_rm_leg\robot_init_config.o: ..\APP\Chassis_L_Task.h
 vanguard_h7_x_rm_leg\robot_init_config.o: ..\APP\Chassis_R_Task.h
 vanguard_h7_x_rm_leg\robot_init_config.o: ..\APP\Gimbal_Task.h

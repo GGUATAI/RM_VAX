@@ -22,11 +22,12 @@
  * @param Frame_Period: 采样周期.
  * @retval 无.
  */
-void LowPassFilter1p_Init(LowPassFilter1p_Info_TypeDef *LPF, float Alpha)
+void LowPassFilter1p_Init(lowpass_filter1p_info_t *LPF, float Alpha)
 {
     LPF->Alpha = Alpha;
     LPF->Input = 0;
     LPF->Output = 0;
+	LPF->Initialized = true;
 }
 
 /**
@@ -34,17 +35,17 @@ void LowPassFilter1p_Init(LowPassFilter1p_Info_TypeDef *LPF, float Alpha)
  * @param Input: 当前输入.
  * @retval 滤波后的值.
  */
-float LowPassFilter1p_Update(LowPassFilter1p_Info_TypeDef *LPF, float Input)
+float LowPassFilter1p_Update(lowpass_filter1p_info_t *LPF, float Input)
 {
     if (Input < 1000 && Input > -1000)
     {
 
         LPF->Input = Input;
 
-        if (LPF->Initialized == false)
+        if (LPF->Initialized == 0)
         {
             LPF->Output = LPF->Input; // 第一次进入更新函数 输出等于这次输入
-            LPF->Initialized = true;
+            LPF->Initialized = 1;
         }
 
         /*滤波器系数 = Alhpa 0< Alhpa <1 当滤波系数越小，滤波曲线越平稳，但是滞后性更大。
@@ -63,7 +64,7 @@ float LowPassFilter1p_Update(LowPassFilter1p_Info_TypeDef *LPF, float Input)
  * @param Alpha[3]: 滤波器系数[3].
  * @retval 无.
  */
-void LowPassFilter2p_Init(LowPassFilter2p_Info_TypeDef *LPF, float Alpha[3])
+void LowPassFilter2p_Init(lowpass_filter2p_info_t *LPF, float Alpha[3])
 {
     memcpy(LPF->Alpha, Alpha, sizeof(LPF->Alpha));
     LPF->Input = 0;
@@ -75,18 +76,18 @@ void LowPassFilter2p_Init(LowPassFilter2p_Info_TypeDef *LPF, float Alpha[3])
  * @param Input: 当前输入.
  * @retval 滤波后的值.
  */
-float LowPassFilter2p_Update(LowPassFilter2p_Info_TypeDef *LPF, float Input)
+float LowPassFilter2p_Update(lowpass_filter2p_info_t *LPF, float Input)
 {
     if (Input < 1000 && Input > -1000)
     {
         LPF->Input = Input;
 
-        if (LPF->Initialized == false)
+        if (LPF->Initialized == 0)
         {
             LPF->Output[0] = LPF->Input;
             LPF->Output[1] = LPF->Input;
             LPF->Output[2] = LPF->Input;
-            LPF->Initialized = true;
+            LPF->Initialized = 1;
         }
 
         LPF->Output[0] = LPF->Output[1];
@@ -99,37 +100,37 @@ float LowPassFilter2p_Update(LowPassFilter2p_Info_TypeDef *LPF, float Input)
 	return LPF->Output[2];
 }
 
-void MOVINGAVERAGEFILTER_Init(MovingAverageFilter_TypeDef *MAF)
-{
-    MAF->Input = 0;
-    memset(MAF->Output, 0, sizeof(MAF->Output));
-    MAF->Initialized = false;
-}
-
-float MovingAverageFilter_Update(MovingAverageFilter_TypeDef *MAF, float Input)
-{
-
-    MAF->Input = Input;
-
-    if (MAF->Initialized == false)
-    {
-        memset(MAF->Output, Input, sizeof(MAF->Output));
-        MAF->Initialized = true;
-    }
-
-    for (int i = 0; i < 9; i++)
-    {
-        MAF->Output[i] = MAF->Output[i + 1];
-    }
-    MAF->Output[9] = MAF->Input;
-
-    float sum = 0;
-    for (int i = 0; i < 10; i++)
-    {
-        sum += MAF->Output[i];
-    }
-
-    return sum / 10;
-}
+//void MOVINGAVERAGEFILTER_Init(movingaverage_filter_t *MAF)
+//{
+//    MAF->Input = 0;
+//    memset(MAF->Output, 0, sizeof(MAF->Output));
+//    MAF->Initialized = false;
+//}
+//
+//float MovingAverageFilter_Update(movingaverage_filter_t *MAF, float Input)
+//{
+//
+//    MAF->Input = Input;
+//
+//    if (MAF->Initialized == false)
+//    {
+//        memset(MAF->Output, Input, sizeof(MAF->Output));
+//        MAF->Initialized = true;
+//    }
+//
+//    for (int i = 0; i < 9; i++)
+//    {
+//        MAF->Output[i] = MAF->Output[i + 1];
+//    }
+//    MAF->Output[9] = MAF->Input;
+//
+//    float sum = 0;
+//    for (int i = 0; i < 10; i++)
+//    {
+//        sum += MAF->Output[i];
+//    }
+//
+//    return sum / 10;
+//}
 
 //------------------------------------------------------------------------------

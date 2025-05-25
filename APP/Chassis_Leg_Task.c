@@ -1,50 +1,243 @@
 #include "Chassis_Leg_Task.h"
 
-float Poly_Coefficient[12][4] = {
+uint8_t right_off_ground_flag = 0;
+uint8_t left_off_ground_flag = 0;
 
-		{-242.9620, 299.3549, -162.1772, -2.3617},
-		{0.4096, 0.8223, -10.6855, 0.0679},
-		{-30.0173, 32.5363, -12.5449, -3.1905},
-		{-24.8376, 27.7830, -12.3033, -3.6670},
-		{-75.2240, 103.2555, -57.4417, 16.9364},
-		{-2.4809, 3.9657, -2.5241, 1.2559},
-		{269.8904, -233.2223, 51.4253, 17.4715},
-		{20.6657, -20.2606, 5.6966, 1.1458},
-		{-56.8991, 80.9259, -44.2387, 10.6338},
-		{-69.6440, 93.8583, -49.0809, 11.5144},
-		{337.7607, -367.9950, 145.8889, 4.6029},
-		{22.7427, -25.9250, 11.0196, -0.2817}
+const float MG = 14.28f;// 质量*重力加速度*高度
+float roll_f0_forward = -0.75f;
+
+float offset_pitch_set = 0.06f;
+float offset_x_filter = -2.00f;
+float offset_v_set = 0.120f;
+
+float Poly_Coefficient_Speed[12][4] = {
+	
+{-328.0101,387.5163,-195.1359,-3.2582},
+{-1.1070,3.4391,-13.4092,0.2934},
+{-12.2038,12.6966,-4.6883,-0.5846},
+{-48.0818,50.2272,-19.0303,-2.3797},
+{-93.7628,116.4119,-57.0245,13.6856},
+{-8.7012,11.3646,-5.9567,1.6599},
+{130.6002,-103.3510,13.0559,11.9668},
+{17.0996,-17.8365,6.3029,0.4282},
+{-13.2838,16.2861,-7.8027,1.7631},
+{-53.4524,65.3488,-31.2395,7.0938},
+{177.2970,-185.3057,69.0637,6.6546},
+{20.6003,-21.8691,8.3697,0.4321}
 
 };
 
-vmc_leg_t right;
-vmc_leg_t left;
+float Poly_Coefficient_Position[12][4] = {
+
+{-333.5526,392.3060,-208.4730,-2.9882},
+{-0.6832,1.0135,-15.8599,0.3691},
+{-96.2153,99.1720,-36.0979,-4.6801},
+{-73.7459,77.4364,-31.8566,-3.8835},
+{-135.4099,164.5452,-78.1525,17.8723},
+{-10.5871,13.6609,-7.0274,1.9369},
+{133.0067,-105.3362,13.6453,12.2323},
+{19.9475,-20.6067,7.2021,0.5390},
+{-113.3571,136.1625,-63.4090,13.6812},
+{-87.9016,105.4369,-49.2619,11.0095},
+{234.1354,-242.5060,89.1033,9.4299},
+{24.4997,-25.8426,9.7980,0.4786}
+
+};
+
+vmc_leg_t chassis_right_leg;
+vmc_leg_t chassis_left_leg;
 chassis_leg_t chassis_move;
-pid_t LegL_Pid; // 左腿的腿长pd
-pid_t LegR_Pid; // 右腿的腿长pd
-pid_t Roll_Pid; // 横滚角补偿pd
-pid_t Tp_Pid;   // 防劈叉补偿pd
-pid_t Turn_Pid; // 转向pd
+digital_PID_t leg_l_length_pid; // 左腿的腿长pd
+digital_PID_t leg_r_length_pid; // 右腿的腿长pd
+digital_PID_t leg_roll_position_pid; // 横滚角补偿pd
+digital_PID_t leg_roll_speed_pid; // 横滚角补偿pd
+pid_t leg_Tp_pid;   // 防劈叉补偿pd
+pid_t leg_turn_pid; // 转向pd
 
-void Leg_Saturate(float *in, float min, float max)
-{
-    if (*in < min)
-    {
-        *in = min;
-    }
-    else if (*in > max)
-    {
-        *in = max;
-    }
-}
+float leg_init_set = 0.162f;
+float leg_max_set = 0.303f;
+float leg_min_set = 0.139f;
 
-void Leg_Pensation_Init(pid_t *roll, pid_t *Tp, pid_t *turn)
+// 保持腿长
+float leg_length_pid_kp = 100.0f;
+float leg_length_pid_ki = 0.0f; // 不积分
+float leg_length_pid_kd = 12.0f;
+float leg_length_pid_max_out = 16.0f; // 90牛
+
+// 防劈腿
+const static float leg_Tp_pid_kp = 48.0f;
+const static float leg_Tp_pid_ki = 0.0f; // 不用积分项
+const static float leg_Tp_pid_kd = 2.4f;
+const static float leg_Tp_pid_max_out = 5.0f;
+const static float leg_Tp_pid_max_iout = 0.0f;
+
+// 转向环yaw
+const static float leg_turn_pid_kp = 20.0f;
+const static float leg_turn_pid_ki = 0.0f; // 不用积分项
+const static float leg_turn_pid_kd = 1.2f;
+const static float leg_turn_pid_max_out = 4.2f; // 轮毂电机的额定扭矩
+const static float leg_turn_pid_max_iout = 0.0f;
+
+void Leg_Pensation_Init( pid_t *Tp, pid_t *turn )
 { // 补偿pid初始化：横滚角补偿、防劈叉补偿、偏航角补偿
-	const static float roll_pid[3] = {ROLL_PID_KP, ROLL_PID_KI, ROLL_PID_KD};
-	const static float tp_pid[3] = {TP_PID_KP, TP_PID_KI, TP_PID_KD};
-	const static float turn_pid[3] = {TURN_PID_KP, TURN_PID_KI, TURN_PID_KD};
+	const static float tp_pid[3] = { leg_Tp_pid_kp, leg_Tp_pid_ki, leg_Tp_pid_kd };
+	const static float turn_pid[3] = { leg_turn_pid_kp, leg_turn_pid_ki, leg_turn_pid_kd };
 
-	PID_init(roll, PID_POSITION, roll_pid, ROLL_PID_MAX_OUT, ROLL_PID_MAX_IOUT);
-	PID_init(Tp, PID_POSITION, tp_pid, TP_PID_MAX_OUT, TP_PID_MAX_IOUT);
-	PID_init(turn, PID_POSITION, turn_pid, TURN_PID_MAX_OUT, TURN_PID_MAX_IOUT);
+	PID_init( Tp, PID_POSITION, tp_pid, leg_Tp_pid_max_out, leg_Tp_pid_max_iout );
+	PID_init( turn, PID_POSITION, turn_pid, leg_turn_pid_max_out, leg_turn_pid_max_iout );
+
+	// 保持机体水平
+	const static float leg_roll_position_kp = 120.0f;
+	const static float leg_roll_position_ki = 0.0f; // 不用积分项
+	const static float leg_roll_position_kd = 8.0f;
+	const static float leg_roll_position_max_out = 80.0f;
+
+	// 保持机体水平
+	const static float leg_roll_speed_kp = 1.0f;
+	const static float leg_roll_speed_ki = 0.005f; // 不用积分项
+	const static float leg_roll_speed_kd = 0.0f;
+	const static float leg_roll_speed_max_out = 5.0f;
+
+	leg_roll_position_pid.Kp = leg_roll_position_kp;
+	leg_roll_position_pid.Ki = leg_roll_position_ki;
+	leg_roll_position_pid.Kd = leg_roll_position_kd;
+	leg_roll_position_pid.Output_Max = leg_roll_position_max_out;
+	leg_roll_position_pid.improve = PID_IMPROVE_NONE_MOTION;
+
+	leg_roll_speed_pid.Kp =leg_roll_speed_kp;
+	leg_roll_speed_pid.Ki =leg_roll_speed_ki;
+	leg_roll_speed_pid.Kd =leg_roll_speed_kd;
+	leg_roll_speed_pid.Output_Max =leg_roll_speed_max_out;
+	leg_roll_speed_pid.improve = PID_IMPROVE_NONE_MOTION;
 }
+
+void Leg_Saturate( float *in, float min, float max )
+{
+	if( *in < min )
+	{
+		*in = min;
+	}
+	else if( *in > max )
+	{
+		*in = max;
+	}
+}
+
+void Chassis_Roll_Force_Calc( float roll_target, float roll_value )
+{
+;
+}
+
+//{-316.7252,383.2687,-202.0971,-1.7453},
+//{1.9488,0.3395,-13.9077,0.3617},
+//{-21.7250,23.0883,-8.8087,-0.6620},
+//{-62.8151,67.1208,-26.4302,-1.9771},
+//{-35.3014,48.3816,-26.8564,7.7085},
+//{-4.2514,6.2239,-3.7054,1.2390},
+//{205.5243,-181.1215,39.7316,11.3074},
+//{22.2532,-24.1459,9.2703,0.3689},
+//{-16.4702,21.7686,-11.4827,2.9483},
+//{-47.2340,62.5341,-33.1101,8.6401},
+//{105.5088,-113.0716,43.8539,1.8506},
+//{16.6085,-18.0150,7.1389,0.1005}
+	
+//{-320.4402,388.4106,-209.3709,-2.0873},
+//{2.1228,-0.0285,-15.5652,0.3910},
+//{-20.4726,21.6563,-8.2108,-0.7589},
+//{-68.8016,73.1768,-28.6239,-2.6216},
+//{-51.0298,67.2982,-35.7646,9.7992},
+//{-5.4818,7.6810,-4.3785,1.4139},
+//{197.5511,-174.1444,38.1478,11.8032},
+//{23.9243,-25.9328,10.0469,0.4240},
+//{-17.5551,22.5777,-11.5449,2.8806},
+//{-58.7970,75.6643,-38.7851,9.8189},
+//{130.0814,-138.5719,53.2835,3.1434},
+//{18.2655,-19.7283,7.7741,0.1689}
+
+//{-338.9380,396.0585,-194.0748,-1.1227},
+//{-2.0368,4.1244,-12.5852,0.3289},
+//{-72.0808,74.4939,-27.0454,-1.3722},
+//{-70.3781,73.3667,-28.2284,-1.5967},
+//{-64.2031,85.5107,-44.3260,10.8181},
+//{-3.7353,5.5905,-3.2534,0.9909},
+//{241.5912,-165.9339,1.8549,24.1291},
+//{29.8223,-28.5318,8.1248,1.3078},
+//{-104.6354,134.8189,-66.7094,14.6896},
+//{-116.2439,146.3851,-70.9682,15.5813},
+//{323.5959,-336.6639,123.7975,2.2072},
+//{28.1422,-29.9306,11.4037,-0.1818}
+
+//	{-242.9620, 299.3549, -162.1772, -2.3617},
+//	{0.4096, 0.8223, -10.6855, 0.0679},
+//	{-30.0173, 32.5363, -12.5449, -3.1905},
+//	{-24.8376, 27.7830, -12.3033, -3.6670},
+//	{-75.2240, 103.2555, -57.4417, 16.9364},
+//	{-2.4809, 3.9657, -2.5241, 1.2559},
+//	{269.8904, -233.2223, 51.4253, 17.4715},
+//	{20.6657, -20.2606, 5.6966, 1.1458},
+//	{-56.8991, 80.9259, -44.2387, 10.6338},
+//	{-69.6440, 93.8583, -49.0809, 11.5144},
+//	{337.7607, -367.9950, 145.8889, 4.6029},
+//	{22.7427, -25.9250, 11.0196, -0.2817}
+
+// TODO:跳跃：分阶段，缩腿，给支持力
+//	chassis_left_leg.YD = chassis_left_leg.l4 * arm_sin_f32( chassis_left_leg.phi4 );
+//	chassis_left_leg.YB = chassis_left_leg.l1 * arm_sin_f32( chassis_left_leg.phi1 );
+//	chassis_left_leg.XD = chassis_left_leg.l5 + chassis_left_leg.l4 * arm_cos_f32( chassis_left_leg.phi4 );
+//	chassis_left_leg.XB = chassis_left_leg.l1 * arm_cos_f32( chassis_left_leg.phi1 );
+
+//	chassis_left_leg.l_BD = sqrt(
+//			( chassis_left_leg.XD - chassis_left_leg.XB ) * ( chassis_left_leg.XD - chassis_left_leg.XB ) +
+//			( chassis_left_leg.YD - chassis_left_leg.YB ) * ( chassis_left_leg.YD - chassis_left_leg.YB ) );
+
+//	chassis_left_leg.A0 = 2 * chassis_left_leg.l2 * ( chassis_left_leg.XD - chassis_left_leg.XB );
+//	chassis_left_leg.B0 = 2 * chassis_left_leg.l2 * ( chassis_left_leg.YD - chassis_left_leg.YB );
+//	chassis_left_leg.C0 = chassis_left_leg.l2 * chassis_left_leg.l2 + chassis_left_leg.l_BD * chassis_left_leg.l_BD -
+//						  chassis_left_leg.l3 * chassis_left_leg.l3;
+//	chassis_left_leg.phi2 = 2 * atan2f( ( chassis_left_leg.B0 + sqrt( chassis_left_leg.A0 * chassis_left_leg.A0 +
+//																	  chassis_left_leg.B0 * chassis_left_leg.B0 -
+//																	  chassis_left_leg.C0 * chassis_left_leg.C0 ) ),
+//										chassis_left_leg.A0 + chassis_left_leg.C0 );
+//	chassis_left_leg.phi3 = atan2f(
+//			chassis_left_leg.YB - chassis_left_leg.YD + chassis_left_leg.l2 * arm_sin_f32( chassis_left_leg.phi2 ),
+//			chassis_left_leg.XB - chassis_left_leg.XD + chassis_left_leg.l2 * arm_cos_f32( chassis_left_leg.phi2 ) );
+
+//	chassis_left_leg.XC = chassis_left_leg.l1 * arm_cos_f32( chassis_left_leg.phi1 ) +
+//						  chassis_left_leg.l2 * arm_cos_f32( chassis_left_leg.phi2 );
+//	chassis_left_leg.YC = chassis_left_leg.l1 * arm_sin_f32( chassis_left_leg.phi1 ) +
+//						  chassis_left_leg.l2 * arm_sin_f32( chassis_left_leg.phi2 );
+
+///////////////////////////////////////更改重心///////////////////////////////////////
+//	chassis_left_leg.L0 = sqrt( ( chassis_left_leg.XC - chassis_left_leg.l5 / 2.0f ) *
+//								( chassis_left_leg.XC - chassis_left_leg.l5 / 2.0f ) +
+//								chassis_left_leg.YC * chassis_left_leg.YC );
+
+//	chassis_left_leg.phi0 = atan2f( chassis_left_leg.YC, ( chassis_left_leg.XC - chassis_left_leg.l5 / 2.0f ) );
+//	/////////////////////////////////////////////////////////////////////////////
+
+//	chassis_left_leg.alpha = PI / 2.0f - chassis_left_leg.phi0;
+
+//	if( dt == 0 )
+//	{
+//		chassis_left_leg.last_phi0 = chassis_left_leg.phi0;
+//	}
+
+//	dt = DWT_GetDeltaT( &left_dwt );
+
+//	chassis_left_leg.d_phi0 = ( chassis_left_leg.phi0 - chassis_left_leg.last_phi0 ) / dt;
+
+//	chassis_left_leg.d_alpha = 0.0f - chassis_left_leg.d_phi0;
+
+//	chassis_left_leg.theta = PI / 2.0f - chassis_left_leg.pitch - chassis_left_leg.phi0;
+//	chassis_left_leg.d_theta = -chassis_left_leg.d_pitch - chassis_left_leg.d_phi0;
+
+//	chassis_left_leg.last_phi0 = chassis_left_leg.phi0;
+
+//	chassis_left_leg.d_L0 = ( chassis_left_leg.L0 - chassis_left_leg.last_L0 ) / dt;
+//	chassis_left_leg.dd_L0 = ( chassis_left_leg.d_L0 - chassis_left_leg.last_d_L0 ) / dt;
+
+//	chassis_left_leg.last_L0 = chassis_left_leg.L0;
+//	chassis_left_leg.last_d_L0 = chassis_left_leg.d_L0;
+
+//	chassis_left_leg.dd_theta = ( chassis_left_leg.d_theta - chassis_left_leg.last_d_theta ) / dt;
+//	chassis_left_leg.last_d_theta = chassis_left_leg.d_theta;

@@ -109,6 +109,7 @@ int main(void)
   MX_SPI6_Init();
   MX_TIM1_Init();
   MX_TIM2_Init();
+  MX_TIM12_Init();
   /* USER CODE BEGIN 2 */
   V_MCU_Init();
 

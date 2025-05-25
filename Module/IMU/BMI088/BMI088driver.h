@@ -66,7 +66,7 @@ typedef struct
     float AccelOffset[3];
 	
     float gNorm;
-} IMU_Data_t;
+} IMU_data_t;
 
 enum
 {
@@ -90,11 +90,11 @@ enum
     BMI088_NO_SENSOR = 0xFF,
 };
 
-extern IMU_Data_t BMI088;
+extern IMU_data_t BMI088;
 
 extern void BMI088_Init(SPI_HandleTypeDef *bmi088_SPI, uint8_t calibrate);
 extern uint8_t BMI088_Accel_Init(void);
 extern uint8_t BMI088_Gyro_Init(void);
-extern void BMI088_Read(IMU_Data_t *bmi088);
+extern void BMI088_Read(IMU_data_t *bmi088);
 
 #endif

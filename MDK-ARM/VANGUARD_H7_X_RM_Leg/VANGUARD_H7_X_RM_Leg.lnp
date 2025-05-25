@@ -78,6 +78,8 @@
 "vanguard_h7_x_rm_leg\vmc_calc.o"
 "vanguard_h7_x_rm_leg\user_lib.o"
 "vanguard_h7_x_rm_leg\controller.o"
+"vanguard_h7_x_rm_leg\filter.o"
+"vanguard_h7_x_rm_leg\digital_pid.o"
 "vanguard_h7_x_rm_leg\ins_task.o"
 "vanguard_h7_x_rm_leg\remote_control_task.o"
 "vanguard_h7_x_rm_leg\chassis_l_task.o"

@@ -49,11 +49,11 @@ vanguard_h7_x_rm_leg\usbd_desc.o: ../Drivers/STM32H7xx_HAL_Driver/Inc/stm32h7xx_
 vanguard_h7_x_rm_leg\usbd_desc.o: ../Drivers/STM32H7xx_HAL_Driver/Inc/stm32h7xx_hal_pcd_ex.h
 vanguard_h7_x_rm_leg\usbd_desc.o: D:\Keil_v5\ARM\ARMCOMPLIER506\Bin\..\include\stdbool.h
 vanguard_h7_x_rm_leg\usbd_desc.o: ../Core/Inc/../../APP/Frame_Config.h
-vanguard_h7_x_rm_leg\usbd_desc.o: ../Core/Inc/../../APP/../Core/Inc/main.h
 vanguard_h7_x_rm_leg\usbd_desc.o: ../Middlewares/ST/ARM/DSP/Inc/arm_math.h
 vanguard_h7_x_rm_leg\usbd_desc.o: D:\Keil_v5\ARM\ARMCOMPLIER506\Bin\..\include\float.h
 vanguard_h7_x_rm_leg\usbd_desc.o: D:\Keil_v5\ARM\ARMCOMPLIER506\Bin\..\include\limits.h
 vanguard_h7_x_rm_leg\usbd_desc.o: ../Algorithm/Basic_Function/user_lib.h
+vanguard_h7_x_rm_leg\usbd_desc.o: ../Core/Inc/main.h
 vanguard_h7_x_rm_leg\usbd_desc.o: ../Middlewares/Third_Party/FreeRTOS/Source/CMSIS_RTOS_V2/cmsis_os.h
 vanguard_h7_x_rm_leg\usbd_desc.o: ../Middlewares/Third_Party/FreeRTOS/Source/include/FreeRTOS.h
 vanguard_h7_x_rm_leg\usbd_desc.o: ../Core/Inc/FreeRTOSConfig.h

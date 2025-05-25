@@ -49,40 +49,40 @@ typedef struct
     float Kd;
     float Tmos;
     float Tcoil;
-} motor_fbpara_t;
+} motor_callback_t;
 
 typedef struct
 {
     uint16_t mode;
-    motor_fbpara_t para;
+    motor_callback_t para;
 } Joint_Motor_t;
 
 typedef struct
 {
     uint16_t mode;
-    float wheel_T; // ��챵�������Ť�أ���λΪN
+    float wheel_T;
 
-    motor_fbpara_t para;
+    motor_callback_t para;
 } Wheel_Motor_t;
 
-extern void dm4310_fbdata(Joint_Motor_t *motor, uint8_t *rx_data, uint32_t data_len);
-extern void dm6215_fbdata(Wheel_Motor_t *motor, uint8_t *rx_data, uint32_t data_len);
-extern void dji3508_fbdata(Wheel_Motor_t *motor, uint8_t *rx_data, uint32_t data_len);
+extern void DM8009p_Decode(Joint_Motor_t *motor, uint8_t *rx_data, uint32_t data_len);
+extern void DM4310_Decode(Joint_Motor_t *motor, uint8_t *rx_data, uint32_t data_len);
+extern void DJI3508_Decode(Wheel_Motor_t *motor, uint8_t *rx_data, uint32_t data_len);
 
-extern void save_pos_zero(hcan_t *hcan, uint16_t motor_id, uint16_t mode_id);
+extern void DM_Motor_Set_Zeropoint(hcan_t *hcan, uint16_t motor_id, uint16_t mode_id);
 
-extern void enable_motor_mode(hcan_t *hcan, uint16_t motor_id, uint16_t mode_id);
-extern void disable_motor_mode(hcan_t *hcan, uint16_t motor_id, uint16_t mode_id);
+extern void DM_Motor_ENABLE(hcan_t *hcan, uint16_t motor_id, uint16_t mode_id);
+extern void DM_Motor_DISABLE(hcan_t *hcan, uint16_t motor_id, uint16_t mode_id);
 
 // �ؽڵ��
-extern void mit_ctrl(hcan_t *hcan, uint16_t motor_id, float pos, float vel, float kp, float kd, float torq);
-extern void pos_speed_ctrl(hcan_t *hcan, uint16_t motor_id, float pos, float vel);
-extern void speed_ctrl(hcan_t *hcan, uint16_t motor_id, float _vel);
+extern void DM_MIT_Control(hcan_t *hcan, uint16_t motor_id, float pos, float vel, float kp, float kd, float torq);
+extern void DM_Position_Control(hcan_t *hcan, uint16_t motor_id, float pos, float vel);
+extern void DM_Speed_Control(hcan_t *hcan, uint16_t motor_id, float _vel);
 
 // ��챵��MITģʽ��������
 extern void mit_ctrl2(hcan_t *hcan, uint16_t motor_id, float pos, float vel, float kp, float kd, float torq);
 
-extern void dji3508_ctrl(hcan_t *hcan, float torq1, float torq2);
+extern void DJI3508_Control(hcan_t *hcan, float torq1, float torq2);
 
 extern void joint_motor_init(Joint_Motor_t *motor, uint16_t id, uint16_t mode);
 extern void wheel_motor_init(Wheel_Motor_t *motor, uint16_t id, uint16_t mode);

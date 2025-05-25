@@ -28,7 +28,7 @@
 #endif
 
 #ifndef PI
-#define PI 3.1415926
+#define PI 3.1415926f
 #endif
 
 #define FAST_CALC 0

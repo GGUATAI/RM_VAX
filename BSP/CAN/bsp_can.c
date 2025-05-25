@@ -174,10 +174,10 @@ void HAL_FDCAN_RxFifo0Callback(FDCAN_HandleTypeDef *hfdcan, uint32_t RxFifo0ITs)
             switch (RxHeader1.Identifier)
             {
             case 0x201:
-                dji3508_fbdata(&chassis_move.wheel_motor[0], g_Can1RxData, RxHeader1.DataLength);
+                DJI3508_Decode(&chassis_move.wheel_motor[0], g_Can1RxData, RxHeader1.DataLength);
                 break;
             case 0x202:
-                dji3508_fbdata(&chassis_move.wheel_motor[1], g_Can1RxData, RxHeader1.DataLength);
+                DJI3508_Decode(&chassis_move.wheel_motor[1], g_Can1RxData, RxHeader1.DataLength);
                 break;
             default:
                 break;
@@ -200,22 +200,22 @@ void HAL_FDCAN_RxFifo1Callback(FDCAN_HandleTypeDef *hfdcan, uint32_t RxFifo1ITs)
             switch (RxHeader2.Identifier)
             {
             case 0x10:
-                dm4310_fbdata(&chassis_move.joint_motor[0], g_Can2RxData, RxHeader2.DataLength);
+                DM8009p_Decode(&chassis_move.joint_motor[0], g_Can2RxData, RxHeader2.DataLength);
                 break;
             case 0x11:
-                dm4310_fbdata(&chassis_move.joint_motor[1], g_Can2RxData, RxHeader2.DataLength);
+                DM8009p_Decode(&chassis_move.joint_motor[1], g_Can2RxData, RxHeader2.DataLength);
                 break;
             case 0x12:
-                dm4310_fbdata(&chassis_move.joint_motor[2], g_Can2RxData, RxHeader2.DataLength);
+                DM8009p_Decode(&chassis_move.joint_motor[2], g_Can2RxData, RxHeader2.DataLength);
                 break;
             case 0x13:
-                dm4310_fbdata(&chassis_move.joint_motor[3], g_Can2RxData, RxHeader2.DataLength);
+                DM8009p_Decode(&chassis_move.joint_motor[3], g_Can2RxData, RxHeader2.DataLength);
                 break;
             case 0x14:
-                dm4310_fbdata(&chassis_move.joint_motor[4], g_Can2RxData, RxHeader2.DataLength);
+                DM4310_Decode(&chassis_move.joint_motor[4], g_Can2RxData, RxHeader2.DataLength);
                 break;
             case 0x15:
-                dm4310_fbdata(&chassis_move.joint_motor[5], g_Can2RxData, RxHeader2.DataLength);
+                DM4310_Decode(&chassis_move.joint_motor[5], g_Can2RxData, RxHeader2.DataLength);
                 break;
             default:
                 break;

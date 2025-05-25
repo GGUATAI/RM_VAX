@@ -20,181 +20,241 @@
 #include "Chassis_Leg_Task.h"
 
 #include "kalman_filter.h"
+#include "VMC_calc.h"
+#include "LPF.h"
+#include "filter.h"
+#include "pid.h"
 
 osThreadId_t observe_task_handel;
 
+moving_average_filter_t v_wheel_moving_filter;
+
+lowpass_filter1p_info_t v_l_lpf_filter;
+
+lowpass_filter1p_info_t v_r_lpf_filter;
+
+lowpass_filter1p_info_t v_wheel_lpf_filter;
+
 KalmanFilter_t vaEstimateKF; // 卡尔曼滤波器结构体
 
-float vaEstimateKF_F[4] = {1.0f, 0.003f,
-                           0.0f, 1.0f}; // 状态转移矩阵，控制周期为0.001s
+float vaEstimateKF_F[4] = {
+		1.0f, 0.001f,
+		0.0f, 1.0f }; // 状态转移矩阵，控制周期为0.001s
 
-float vaEstimateKF_P[4] = {1.0f, 0.0f,
-                           0.0f, 1.0f}; // 后验估计协方差初始值
+float vaEstimateKF_P[4] = {
+		1.0f, 0.0f,
+		0.0f, 1.0f }; // 后验估计协方差初始值
 
-float vaEstimateKF_Q[4] = {0.1f, 0.0f,
-                           0.0f, 0.05f}; // Q预测矩阵初始值 0--速度噪声 3--加速度噪声  增益
+float vaEstimateKF_Q[4] = {
+		0.2f, 0.0f,
+		0.0f, 0.05f }; // Q预测矩阵初始值 0--速度噪声 3--加速度噪声  增益
 
-float vaEstimateKF_R[4] = {20.0f, 0.0f,
-                           0.0f, 20.0f}; // R量测噪声矩阵初始值 0--速度噪声 3--加速度噪声  惩罚
+float vaEstimateKF_R[4] = {
+		20.0f, 0.0f,
+		0.0f, 20.0f }; // R量测噪声矩阵初始值 0--速度噪声 3--加速度噪声  惩罚
 
 float vaEstimateKF_K[4];
 
-const float vaEstimateKF_H[4] = {1.0f, 0.0f,
-                                 0.0f, 1.0f}; // 设置矩阵H为常量
+const float vaEstimateKF_H[4] = {
+		1.0f, 0.0f,
+		0.0f, 1.0f }; // 设置矩阵H为常量
 
 float vel_acc[2];
 
-void Observe_Init(void)
+static void xvEstimateKF_Init( KalmanFilter_t *EstimateKF );
+static void xvEstimateKF_Update( KalmanFilter_t *EstimateKF, float acc, float vel );		
+		
+void Observe_Init( void )
 {
-  osThreadAttr_t attr = {
-      .name = "Observe_Task" ,
-      .stack_size = 128 * 8 ,
-      .priority = (osPriority_t) osPriorityHigh7 , };
-  observe_task_handel = osThreadNew(Observe_Task, NULL, &attr);
-}								 
-								 
+	osThreadAttr_t attr = {
+			.name = "Observe_Task",
+			.stack_size = 128 * 8,
+			.priority = ( osPriority_t )osPriorityHigh7, };
+	observe_task_handel = osThreadNew( Observe_Task, NULL, &attr );
+
+	Average_Init( &v_wheel_moving_filter, 10 );
+
+	LowPassFilter1p_Init( &v_l_lpf_filter, 0.125f );
+
+	LowPassFilter1p_Init( &v_r_lpf_filter, 0.125f );
+
+	LowPassFilter1p_Init( &v_wheel_lpf_filter, 0.175f );
+}
+
 uint32_t observe_diff;
+uint8_t observe_flag;
 
-void Observe_Task(void *argument)
+float v_l_temp;
+float v_r_temp;
+float wheel_v_temp;
+
+void Observe_Task( void *argument )
 {
-    while (INS.ins_flag == 0)
-    { // 等待加速度收敛
-        osDelay(1);
-    }
-    static float wr, wl = 0.0f;
-    static float vrb, vlb = 0.0f;
-    static float aver_v = 0.0f;
-    static float wheel_v = 0.0f;
+	while( INS.ins_flag == 0 )
+	{ // 等待加速度收敛
+		osDelay( 1 );
+	}
+	static float wheel_z_e_right, wheel_z_e_left = 0.0f;
+	static float v_right_b_axis, v_left_b_axis = 0.0f;
+	static float fusion_aver_v_observe = 0.0f;
+	static float wheel_v = 0.0f;
 
-    xvEstimateKF_Init(&vaEstimateKF);
-    static uint8_t observe_flag = 0;
-    float tmp_v = 0.0f;
-    static uint32_t OB_DWT = 0;
-    static float dt = 0;
-    dt = DWT_GetDeltaT(&OB_DWT);
-	
-	uint32_t time = osKernelGetTickCount();
-    while (1)
-    {
-        wr = -chassis_move.wheel_motor[0].para.vel * 2 * pi - INS.Gyro[0] + right.d_alpha; // 右边驱动轮转子相对大地角速度，这里定义的是顺时针为正
-        vrb = wr * WHEEL_R + right.L0 * right.d_theta * arm_cos_f32(right.theta) +
-              right.d_L0 * arm_sin_f32(right.theta); // 机体b系的速度
+	static uint8_t x_flag = 0;
+	static uint8_t xx_flag = 0;
+	static uint8_t x_cnt = 0;
 
-        wl = -chassis_move.wheel_motor[1].para.vel * 2 * pi + INS.Gyro[0] + left.d_alpha; // 左边驱动轮转子相对大地角速度，这里定义的是顺时针为正
-        vlb = wl * WHEEL_R + left.L0 * left.d_theta * arm_cos_f32(left.theta) +
-              left.d_L0 * arm_sin_f32(left.theta); // 机体b系的速度
+	xvEstimateKF_Init( &vaEstimateKF );
+	float last_vel_acc = 0.0f;
 
-        aver_v = (vrb - vlb) / 2.0f; // 取平均
+	static uint32_t OB_DWT = 0;
+	static float dt = 0;
+	dt = DWT_GetDeltaT( &OB_DWT );
 
-        //		vaEstimateKF.F_data[1] = DWT_GetDeltaT (dwt) ;
-        xvEstimateKF_Update(&vaEstimateKF, -INS.MotionAccel_b[1], aver_v);
+	uint32_t time = osKernelGetTickCount( );
+	while( 1 )
+	{
+		dt = DWT_GetDeltaT( &OB_DWT );
 
-        wheel_v = (-chassis_move.wheel_motor[0].para.vel + chassis_move.wheel_motor[1].para.vel) * WHEEL_R * 2 * pi /
-                  2.0f;
+		chassis_move.total_yaw = INS.YawTotalAngle;
+		chassis_move.roll = INS.Roll;
+		chassis_move.theta_err = 0.0f - ( chassis_right_leg.theta + chassis_left_leg.theta );
 
-        dt = DWT_GetDeltaT(&OB_DWT);
-        if (observe_flag == 0)
-        {
-            if (fabs(vel_acc[0] - tmp_v) / dt < 0.0001f)
-            {
-                observe_flag = 1;
-                chassis_move.x_filter = 0.0f;
-            }
-            else
-            {
-                tmp_v = vel_acc[0];
-            }
-        }
-        else if (observe_flag == 1)
-        {
+		wheel_z_e_right = -chassis_move.wheel_motor[0].para.vel * 2 * PI - INS.Gyro[0] +
+				   chassis_right_leg.d_alpha; // 右边驱动轮转子相对大地角速度，这里定义的是顺时针为正
+		v_right_b_axis = wheel_z_e_right * WHEEL_R +
+						 chassis_right_leg.L0 * chassis_right_leg.d_theta * arm_cos_f32( chassis_right_leg.theta ) +
+						 chassis_right_leg.d_L0 * arm_sin_f32( chassis_right_leg.theta ); // 机体b系的速度
 
-            //			if (fabs (wheel_v / vel_acc[0]) > 10.0f) {
-            //				chassis_move . v_filter = vel_acc[0];//得到卡尔曼滤波后的速度
-            //				//原地自转的过程中v_filter和x_filter应该都是为0
-            //			}
-            //			else {
-            //				chassis_move . v_filter = wheel_v;
-            //			}
-            //			chassis_move . v_filter = wheel_v;
-            //			chassis_move . v_filter = vel_acc[0];//得到卡尔曼滤波后的速度
-            //			if (fabs (chassis_move . v_filter) < 0.002f)
-            //				chassis_move . v_filter = 0.0f;
+		wheel_z_e_left = -chassis_move.wheel_motor[1].para.vel * 2 * PI + INS.Gyro[0] +
+				  chassis_left_leg.d_alpha; // 左边驱动轮转子相对大地角速度，这里定义的是顺时针为正
+		v_left_b_axis = wheel_z_e_left * WHEEL_R +
+						chassis_left_leg.L0 * chassis_left_leg.d_theta * arm_cos_f32( chassis_left_leg.theta ) +
+						chassis_left_leg.d_L0 * arm_sin_f32( chassis_left_leg.theta ); // 机体b系的速度
 
-            //			chassis_move . x_filter += chassis_move . v_filter * dt;
-        }
+		fusion_aver_v_observe = ( v_right_b_axis - v_left_b_axis ) / 2.0f; // 取平均
 
-        //		chassis_move . x_filter += chassis_move . v_filter * dt;
+		xvEstimateKF_Update( &vaEstimateKF, -INS.MotionAccel_b[1], fusion_aver_v_observe );
 
-        chassis_move.v_filter = wheel_v ;
-        chassis_move.x_filter += chassis_move.v_filter * dt * 0.64f;
-        // if(chassis_move.v_set < 0.0001f && chassis_move.v_set > -0.0001f)
-        // if(chassis_move.v_set == 0.0f)
-        //{
-        ////		if(chassis_move . x_filter ==0.0f)
-        ////			chassis_move . x_filter = -0.305288f;
-        ////		else
-        //			chassis_move . x_filter += chassis_move . v_filter * dt;
-        //	}
-        //
-        //	else
-        //		chassis_move . x_filter =0.0f;
+		v_r_temp = LowPassFilter1p_Update( &v_r_lpf_filter, chassis_move.wheel_motor[0].para
+				.vel );
 
-        //	if(chassis_move.v_filter < 1.0f && chassis_move.v_filter > -1.0f && chassis_move.v_set == 0.0f)
-        //	{
-        //		chassis_move . x_filter += chassis_move . v_filter * dt;
-        //	}
-        //
-        //	else
-        //		chassis_move . x_filter =0.0f;
+		v_l_temp = LowPassFilter1p_Update( &v_l_lpf_filter, chassis_move.wheel_motor[1].para
+				.vel );
 
-        //	data_view[0]    = dt ;
-        //	data_view[1]    = chassis_move . v_filter;
-        //	data_view[2]    = chassis_move . x_filter;
-        //	data_view[3] =  vel_acc[0];
-        //	if(fabs(vel_acc[0])>0.001f)
-        //		data_view[4] +=vel_acc[0] *dt ;
-        //		data_view[0] = wr;
-        //		data_view[1] = vrb;
-        //		data_view[2] = INS . Gyro[0];
-        //		data_view[3] = right . d_alpha;
-        //		data_view[4] = -chassis_move . wheel_motor[0] . para . vel;
-        //		data_view[5] = chassis_move . v_filter;
-        //		data_view[6] = chassis_move . x_filter;
-        //		data_view[7] = INS . MotionAccel_b[1];
+		wheel_v_temp = ( -v_r_temp + v_l_temp ) * WHEEL_R * 2 * PI /
+					   2.0f;
 
-        //		data_view[9] += data_view[8] * ((float) OBSERVE_TIME / 1000.0f);
-        // 如果想直接用轮子速度，不做融合的话可以这样
-        // chassis_move.v_filter=(chassis_move.wheel_motor[0].para.vel-chassis_move.wheel_motor[1].para.vel)*(-0.0603f)/2.0f;//0.0603是轮子半径，电机反馈的是角速度，乘半径后得到线速度，数学模型中定义的是轮子顺时针为正，所以要乘个负号
-        // chassis_move.x_filter=chassis_move.x_filter+chassis_move.x_filter+chassis_move.v_filter*((float)OBSERVE_TIME/1000.0f);
-    observe_diff = osKernelGetTickCount() - time;
-    time = osKernelGetTickCount();
-    osDelayUntil(time + OBSERVE_TASK_PERIOD);
-    }
+		wheel_v_temp = LowPassFilter1p_Update( &v_wheel_lpf_filter, wheel_v_temp );
+
+		Average_Add( &v_wheel_moving_filter, wheel_v_temp );
+
+		wheel_v = v_wheel_moving_filter.aver_value;
+
+		if( observe_flag == 0 )
+		{
+			if( fabs( vel_acc[0] - last_vel_acc ) / dt < 0.0001f )
+			{
+				observe_flag = 1;
+				chassis_move.x_filter = 0.0f;
+			}
+			else
+			{
+				last_vel_acc = vel_acc[0];
+			}
+		}
+		else if( observe_flag == 1 )
+		{ ;
+		}
+
+		if( chassis_move.start_flag == 1 )
+		{
+			chassis_move.standup_start_cnt++;
+
+			chassis_move.v_filter = wheel_v;
+
+			if( chassis_move.v_set != 0.0f )
+			{
+				chassis_move.nomotion_start_cnt = 0;
+				chassis_move.x_filter = 0.0f;
+			}
+			else
+			{
+				chassis_move.nomotion_start_cnt++;
+				if( chassis_move.nomotion_start_cnt > 150 )
+				{
+					chassis_move.x_filter +=
+							chassis_move.v_filter * dt;//( chassis_move.v_filter - chassis_move.v_set ) * dt;
+				}
+			}
+
+//			if( chassis_move.v_set == 0.0f )
+//			{
+//				if( x_cnt < 50 )
+//				{
+//					x_cnt++;
+//				}
+//				if( x_cnt == 50 )
+//				{
+//					xx_flag = 1;
+//				}
+//			}
+//			else
+//			{
+//				x_cnt = 0;
+//				xx_flag = 0;
+//			}
+//			if( user_abs( chassis_move.v_set - chassis_move.v_filter ) < 0.0125f )
+//			{
+//				x_flag = 1;
+//			}
+//			else
+//			{
+//				x_flag = 0;
+//			}
+
+//			if( ( x_flag == 0 ) || ( xx_flag == 1 ) )
+//			{
+//				chassis_move.x_filter +=
+//						chassis_move.v_filter * dt;//( chassis_move.v_filter - chassis_move.v_set ) * dt;
+//			}
+		}
+		else
+		{
+			chassis_move.nomotion_start_cnt = 0;
+			chassis_move.standup_start_cnt = 0;
+			chassis_move.v_filter = 0.0f;
+			chassis_move.x_filter = 0.0f;
+		}
+
+		observe_diff = osKernelGetTickCount( ) - time;
+		time = osKernelGetTickCount( );
+		osDelayUntil( time + OBSERVE_TASK_PERIOD );
+	}
 }
 
-void xvEstimateKF_Init(KalmanFilter_t *EstimateKF)
+void xvEstimateKF_Init( KalmanFilter_t *EstimateKF )
 {
-    Kalman_Filter_Init(EstimateKF, 2, 0, 2); // 状态向量2维 没有控制量 测量向量2维
+	Kalman_Filter_Init( EstimateKF, 2, 0, 2 ); // 状态向量2维 没有控制量 测量向量2维
 
-    memcpy(EstimateKF->F_data, vaEstimateKF_F, sizeof(vaEstimateKF_F));
-    memcpy(EstimateKF->P_data, vaEstimateKF_P, sizeof(vaEstimateKF_P));
-    memcpy(EstimateKF->Q_data, vaEstimateKF_Q, sizeof(vaEstimateKF_Q));
-    memcpy(EstimateKF->R_data, vaEstimateKF_R, sizeof(vaEstimateKF_R));
-    memcpy(EstimateKF->H_data, vaEstimateKF_H, sizeof(vaEstimateKF_H));
+	memcpy( EstimateKF->F_data, vaEstimateKF_F, sizeof( vaEstimateKF_F ) );
+	memcpy( EstimateKF->P_data, vaEstimateKF_P, sizeof( vaEstimateKF_P ) );
+	memcpy( EstimateKF->Q_data, vaEstimateKF_Q, sizeof( vaEstimateKF_Q ) );
+	memcpy( EstimateKF->R_data, vaEstimateKF_R, sizeof( vaEstimateKF_R ) );
+	memcpy( EstimateKF->H_data, vaEstimateKF_H, sizeof( vaEstimateKF_H ) );
 }
 
-void xvEstimateKF_Update(KalmanFilter_t *EstimateKF, float acc, float vel)
+void xvEstimateKF_Update( KalmanFilter_t *EstimateKF, float acc, float vel )
 {
-    // 卡尔曼滤波器测量值更新
-    EstimateKF->MeasuredVector[0] = vel; // 测量速度
-    EstimateKF->MeasuredVector[1] = acc; // 测量加速度
+	// 卡尔曼滤波器测量值更新
+	EstimateKF->MeasuredVector[0] = vel; // 测量速度
+	EstimateKF->MeasuredVector[1] = acc; // 测量加速度
 
-    // 卡尔曼滤波器更新函数
-    Kalman_Filter_Update(EstimateKF);
+	// 卡尔曼滤波器更新函数
+	Kalman_Filter_Update( EstimateKF );
 
-    // 提取估计值
-    for (uint8_t i = 0; i < 2; i++)
-    {
-        vel_acc[i] = EstimateKF->FilteredValue[i];
-    }
+	// 提取估计值
+	for( uint8_t i = 0; i < 2; i++ )
+	{
+		vel_acc[i] = EstimateKF->FilteredValue[i];
+	}
 }

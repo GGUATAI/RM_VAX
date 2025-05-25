@@ -340,7 +340,7 @@
               <MiscControls></MiscControls>
               <Define>USE_HAL_DRIVER,STM32H723xx</Define>
               <Undefine></Undefine>
-              <IncludePath>../Core/Inc;../USB_DEVICE/App;../USB_DEVICE/Target;../Drivers/STM32H7xx_HAL_Driver/Inc;../Drivers/STM32H7xx_HAL_Driver/Inc/Legacy;../Middlewares/Third_Party/FreeRTOS/Source/include;../Middlewares/Third_Party/FreeRTOS/Source/CMSIS_RTOS_V2;../Middlewares/Third_Party/FreeRTOS/Source/portable/RVDS/ARM_CM4F;../Middlewares/ST/STM32_USB_Device_Library/Core/Inc;../Middlewares/ST/STM32_USB_Device_Library/Class/CDC/Inc;../Drivers/CMSIS/Device/ST/STM32H7xx/Include;../Drivers/CMSIS/Include;../Middlewares/ST/ARM/DSP/Inc;../Module/Motor/DM_Motor;../Module/IMU/BMI088;../BSP/CAN;../BSP/DWT;../BSP/PWM;../BSP/USART;../Algorithm/CRC;../Algorithm/EKF;../Algorithm/Filter;../Algorithm/Kalman;../Algorithm/Mahony;../Algorithm/PID;../Algorithm/VMC;../APP;../Module/VOFA;../Middlewares/ST/ARM/DSP/Lib;../Module/SBUS;../Module/WS2812;../BSP/SPI;../BSP/GPIO;../Algorithm/Basic_Function;../Algorithm/Controller</IncludePath>
+              <IncludePath>../Core/Inc;../USB_DEVICE/App;../USB_DEVICE/Target;../Drivers/STM32H7xx_HAL_Driver/Inc;../Drivers/STM32H7xx_HAL_Driver/Inc/Legacy;../Middlewares/Third_Party/FreeRTOS/Source/include;../Middlewares/Third_Party/FreeRTOS/Source/CMSIS_RTOS_V2;../Middlewares/Third_Party/FreeRTOS/Source/portable/RVDS/ARM_CM4F;../Middlewares/ST/STM32_USB_Device_Library/Core/Inc;../Middlewares/ST/STM32_USB_Device_Library/Class/CDC/Inc;../Drivers/CMSIS/Device/ST/STM32H7xx/Include;../Drivers/CMSIS/Include;../Middlewares/ST/ARM/DSP/Inc;../Module/Motor/DM_Motor;../Module/IMU/BMI088;../BSP/CAN;../BSP/DWT;../BSP/PWM;../BSP/USART;../Algorithm/CRC;../Algorithm/EKF;../Algorithm/Filter;../Algorithm/Kalman;../Algorithm/Mahony;../Algorithm/PID;../Algorithm/VMC;../APP;../Module/VOFA;../Middlewares/ST/ARM/DSP/Lib;../Module/SBUS;../Module/WS2812;../BSP/SPI;../BSP/GPIO;../Algorithm/Basic_Function;../Algorithm/Controller;../Algorithm/Filter/LPF</IncludePath>
             </VariousControls>
           </Cads>
           <Aads>
@@ -938,6 +938,26 @@
               <FileName>controller.h</FileName>
               <FileType>5</FileType>
               <FilePath>..\Algorithm\Controller\controller.h</FilePath>
+            </File>
+            <File>
+              <FileName>filter.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\Algorithm\Filter\filter.c</FilePath>
+            </File>
+            <File>
+              <FileName>filter.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>..\Algorithm\Filter\filter.h</FilePath>
+            </File>
+            <File>
+              <FileName>digital_pid.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\Algorithm\PID\digital_pid.c</FilePath>
+            </File>
+            <File>
+              <FileName>digital_pid.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>..\Algorithm\PID\digital_pid.h</FilePath>
             </File>
           </Files>
         </Group>

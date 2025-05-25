@@ -47,11 +47,11 @@ vanguard_h7_x_rm_leg\bsp_gpio.o: D:\Keil_v5\ARM\ARMCOMPLIER506\Bin\..\include\st
 vanguard_h7_x_rm_leg\bsp_gpio.o: D:\Keil_v5\ARM\ARMCOMPLIER506\Bin\..\include\stdlib.h
 vanguard_h7_x_rm_leg\bsp_gpio.o: D:\Keil_v5\ARM\ARMCOMPLIER506\Bin\..\include\string.h
 vanguard_h7_x_rm_leg\bsp_gpio.o: ../Core/Inc/../../APP/Frame_Config.h
-vanguard_h7_x_rm_leg\bsp_gpio.o: ../Core/Inc/../../APP/../Core/Inc/main.h
 vanguard_h7_x_rm_leg\bsp_gpio.o: ../Middlewares/ST/ARM/DSP/Inc/arm_math.h
 vanguard_h7_x_rm_leg\bsp_gpio.o: D:\Keil_v5\ARM\ARMCOMPLIER506\Bin\..\include\float.h
 vanguard_h7_x_rm_leg\bsp_gpio.o: D:\Keil_v5\ARM\ARMCOMPLIER506\Bin\..\include\limits.h
 vanguard_h7_x_rm_leg\bsp_gpio.o: ../Algorithm/Basic_Function/user_lib.h
+vanguard_h7_x_rm_leg\bsp_gpio.o: ../Core/Inc/main.h
 vanguard_h7_x_rm_leg\bsp_gpio.o: ../Middlewares/Third_Party/FreeRTOS/Source/CMSIS_RTOS_V2/cmsis_os.h
 vanguard_h7_x_rm_leg\bsp_gpio.o: ../Middlewares/Third_Party/FreeRTOS/Source/include/FreeRTOS.h
 vanguard_h7_x_rm_leg\bsp_gpio.o: ../Core/Inc/FreeRTOSConfig.h

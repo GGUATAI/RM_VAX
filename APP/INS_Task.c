@@ -49,7 +49,7 @@ void INS_Init( void )
 	INS_task_handel = osThreadNew( INS_Task, NULL, &attr );
 
 	mahony_init( &mahony, 1.0f, 0.0f, 0.001f );
-	INS.AccelLPF = 0.0089f;
+	INS.AccelLPF = 0.0125f;
 }
 
 uint32_t INS_diff;
@@ -161,7 +161,7 @@ void INS_Task( void *argument )
 			{
 				INS.YawRoundCount++;
 			}
-			INS.YawTotalAngle = 6.283f * INS.YawRoundCount + INS.Yaw;
+			INS.YawTotalAngle = 6.2831852f * INS.YawRoundCount + INS.Yaw;
 			INS.YawAngleLast = INS.Yaw;
 		}
 		else

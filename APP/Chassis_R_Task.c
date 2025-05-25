@@ -23,12 +23,22 @@
 
 #include "bsp_can.h"
 
-#include "pid.h"
 #include "VMC_calc.h"
+#include "LPF.h"
+#include "filter.h"
+#include "pid.h"
 
 osThreadId_t chassis_r_task_handel;
 
 float LQR_K_R[12] = PARA;
+
+float R_FN1;
+static moving_average_filter_t right_F_N_maf;
+static lowpass_filter1p_info_t right_F_N_lpf;
+
+static void Chassis_R_Base_Init( chassis_leg_t *chassis, vmc_leg_t *vmc );
+static void Chassis_R_Feedback_Update( chassis_leg_t *chassis, vmc_leg_t *vmc, INS_t *ins );
+static void Right_Control( void );
 
 void Chassis_R_Init( void )
 {
@@ -48,16 +58,13 @@ void Chassis_R_Task( void *argument )
 	{ // 等待加速度收敛
 		osDelay( 1 );
 	}
-	
-	Chassis_R_Base_Init( &chassis_move, &right, &LegR_Pid ); // 初始化右边两个关节电机和右边轮毂电机的id和控制模式、初始化腿部
+
+	Chassis_R_Base_Init( &chassis_move, &chassis_right_leg ); // 初始化右边两个关节电机和右边轮毂电机的id和控制模式、初始化腿部
 	chassis_r_init_flag = 1;
-	
+
 	uint32_t time = osKernelGetTickCount( );
 	while( 1 )
 	{
-		//		Chassis_R_Feedback_Update (&chassis_move, &right, &INS);//更新数据
-		//
-		//		Chassis_R_Control_Loop (&chassis_move, &right, &INS, LQR_K_R, &LegR_Pid);//控制计算
 		Right_Control( );
 
 		chassis_r_diff = osKernelGetTickCount( ) - time;
@@ -66,145 +73,71 @@ void Chassis_R_Task( void *argument )
 	}
 }
 
-void Chassis_R_Base_Init( chassis_leg_t *chassis, vmc_leg_t *vmc, pid_t *legr )
-{
-	const static float legr_pid[3] = { LEG_PID_KP, LEG_PID_KI, LEG_PID_KD };
+ramp_init_config_t chassis_r_length_pid_ramp_config =
+		{
+				.decrease_value = 0.01f,
+				.increase_value = 0.01f,
+				.frame_period = 0.001f,
+				.max_value = 0.0f,
+				.min_value = 0.0f,
+				.ramp_state = SLOPE_FIRST_REAL,
+		};
 
+static void Chassis_R_Base_Init( chassis_leg_t *chassis, vmc_leg_t *vmc )
+{
 	joint_motor_init( &chassis->joint_motor[0], 0, MIT_MODE ); // 发送id为0
 	joint_motor_init( &chassis->joint_motor[1], 1, MIT_MODE ); // 发送id为1
 
-	save_pos_zero( &hfdcan1, chassis->joint_motor[0].para.id, MIT_MODE );
-	save_pos_zero( &hfdcan1, chassis->joint_motor[1].para.id, MIT_MODE );
+	DM_Motor_Set_Zeropoint( &hfdcan1, chassis->joint_motor[0].para.id, MIT_MODE );
+	DM_Motor_Set_Zeropoint( &hfdcan1, chassis->joint_motor[1].para.id, MIT_MODE );
 
 	VMC_Init( vmc ); // 给杆长赋值
 
-	PID_init( legr, PID_POSITION, legr_pid, LEG_PID_MAX_OUT, LEG_PID_MAX_IOUT ); // 腿长pid
+	Average_Init( &right_F_N_maf, 10 );
+	LowPassFilter1p_Init( &right_F_N_lpf, 0.125f );
+
+	leg_r_length_pid.Kp = leg_length_pid_kp;
+	leg_r_length_pid.Ki = leg_length_pid_ki;
+	leg_r_length_pid.Kd = leg_length_pid_kd;
+	leg_r_length_pid.Output_Max = leg_length_pid_max_out;
+	leg_r_length_pid.output_LPF_RC = 0.125f;
+	leg_r_length_pid.dead_band = 0.0f;
+	leg_r_length_pid.ramp_target = ramp_init( &chassis_r_length_pid_ramp_config );
+	leg_r_length_pid.improve = PID_IMPROVE_NONE_MOTION;//PID_RAMP_TARGET | PID_OUTPUT_FILTER;
 
 	for( int j = 0; j < 10; j++ )
 	{
-		enable_motor_mode( &hfdcan1, chassis->joint_motor[0].para.id, chassis->joint_motor[0].mode );
+		DM_Motor_ENABLE( &hfdcan1, chassis->joint_motor[0].para.id, chassis->joint_motor[0].mode );
 	}
-	osDelay(200);
+	osDelay( 200 );
 	for( int j = 0; j < 10; j++ )
 	{
-		enable_motor_mode( &hfdcan1, chassis->joint_motor[1].para.id, chassis->joint_motor[1].mode );
+		DM_Motor_ENABLE( &hfdcan1, chassis->joint_motor[1].para.id, chassis->joint_motor[1].mode );
 	}
-	osDelay(200);
+	osDelay( 200 );
 }
 
-void Chassis_R_Feedback_Update( chassis_leg_t *chassis, vmc_leg_t *vmc, INS_t *ins )
+static void Chassis_R_Feedback_Update( chassis_leg_t *chassis, vmc_leg_t *vmc, INS_t *ins )
 {
-	right.phi1 = pi / 2.0f + chassis_move.joint_motor[0].para.pos + 1.88106048f;
-	right.phi4 = pi / 2.0f + chassis_move.joint_motor[1].para.pos - 1.88106048f;
+	vmc->phi1 = PI / 2.0f + chassis_move.joint_motor[0].para.pos + 1.88106048f;
+	vmc->phi4 = PI / 2.0f + chassis_move.joint_motor[1].para.pos - 1.88106048f;
+
+	vmc->pitch = ins->Pitch;
+	vmc->d_pitch = ins->Gyro[0];
 
 	chassis->pitch_r = ins->Pitch;
 	chassis->pitch_gyro_r = ins->Gyro[0];
-
-	chassis->total_yaw = ins->YawTotalAngle;
-	chassis->roll = ins->Roll;
-	chassis->theta_err = 0.0f - ( vmc->theta + left.theta );
-
-	//	if (ins -> Pitch<(3.1415926f / 6.0f) && ins -> Pitch> (-3.1415926f / 6.0f)) {//根据pitch角度判断倒地自起是否完成
-	//		chassis -> recover_flag = 0;
-	//}
 }
 
-uint8_t right_flag = 0;
-extern uint8_t left_flag;
-
-void Chassis_R_Control_Loop( chassis_leg_t *chassis, vmc_leg_t *vmc_r, INS_t *ins, float *LQR_K, pid_t *leg )
-{
-	static float err[6] = { 0.0f };
-	VMC_Calc_Base_Data_Right( vmc_r, ins,
-							  ( ( float )CHASSIS_R_TIME ) * 3.0f /
-							  1000.0f ); // 计算theta和d_theta给lqr用，同时也计算右腿长L0,该任务控制周期是3*0.001秒
-
-	for( int i = 0; i < 12; i++ )
-	{
-		//		LQR_K[i] = LQR_K_Calc (&Poly_Coefficient[i][0], vmc_r -> L0);
-		LQR_K[i] = LQR_K_R[i];
-	}
-
-	// chassis->turn_T=PID_Calc(&Turn_Pid, chassis->total_yaw, chassis->turn_set);//yaw轴pid计算
-	chassis->turn_T =
-			Turn_Pid.Kp * ( chassis->turn_set - chassis->total_yaw ) - Turn_Pid.Kd * ins->Gyro[2]; // 这样计算更稳一点
-	// chassis->roll_f0=PID_Calc(&Roll_Pid, chassis->roll,chassis->roll_set);//roll轴pid计算
-	chassis->roll_f0 = Roll_Pid.Kp * ( chassis->roll_set - chassis->roll ) - Roll_Pid.Kd * ins->Gyro[1];
-	chassis->leg_tp = PID_Calc( &Tp_Pid, chassis->theta_err, 0.0f ); // 防劈叉pid计算
-
-	err[0] = vmc_r->theta - 0.0f;
-	err[1] = vmc_r->d_theta - 0.0f;
-	err[2] = chassis->x_filter - chassis->x_set;
-	//	err[2] = 0.0f;
-	err[3] = chassis->v_filter - chassis->v_set;
-	err[4] = chassis->pitch_r - 0.0f;
-	err[5] = chassis->pitch_gyro_r - 0.0f;
-	chassis->wheel_motor[0].wheel_T = ( LQR_K[0] * err[0] + LQR_K[1] * err[1] + LQR_K[2] * err[2] +
-										LQR_K[3] * err[3] + LQR_K[4] * err[4] + LQR_K[5] * err[5] );
-	vmc_r->Tp = ( LQR_K[6] * err[0] + LQR_K[7] * err[1] + LQR_K[8] * err[2] + LQR_K[9] * err[3] + LQR_K[10] * err[4] +
-				  LQR_K[11] * err[5] );
-
-	//	data_view[2] = vmc_r -> theta;
-	//	data_view[3] = vmc_r -> d_theta;
-	//	chassis -> wheel_motor[0] . wheel_T = chassis -> wheel_motor[0] . wheel_T - chassis -> turn_T;    //轮毂电机输出力矩
-	Leg_Saturate( &chassis->wheel_motor[0].wheel_T, -1.0f * MAX_TORQUE_DJI3508, MAX_TORQUE_DJI3508 );
-
-	//	vmc_r -> Tp = vmc_r -> Tp + chassis -> leg_tp;//髋关节输出力矩
-
-	vmc_r->F0 = MG / arm_cos_f32( vmc_r->theta ) + PID_Calc( leg, vmc_r->L0, chassis->leg_set ); // 前馈+pd
-
-	right_flag = Ground_Detection_R( vmc_r, ins ); // 右腿离地检测
-
-	if( chassis->recover_flag == 0 )
-	{ // 倒地自起不需要检测是否离地
-		if( right_flag == 1 && left_flag == 1 && vmc_r->leg_flag == 0 )
-		{ // 当两腿同时离地并且遥控器没有在控制腿的伸缩时，才认为离地
-			chassis->wheel_motor[0].wheel_T = 0.0f;
-			vmc_r->Tp = LQR_K[6] * ( vmc_r->theta - 0.0f ) + LQR_K[7] * ( vmc_r->d_theta - 0.0f );
-
-			chassis->x_filter = 0.0f;
-			chassis->x_set = chassis->x_filter;
-			chassis->turn_set = chassis->total_yaw;
-			vmc_r->Tp = vmc_r->Tp + chassis->leg_tp;
-		}
-		else
-		{                       // 没有离地
-			vmc_r->leg_flag = 0; // 置为0
-
-			vmc_r->F0 = vmc_r->F0 - chassis->roll_f0; // roll轴补偿取反然后加上去
-		}
-	}
-	else if( chassis->recover_flag == 1 )
-	{
-		vmc_r->Tp = 0.0f;
-	}
-
-	Leg_Saturate( &vmc_r->F0, -1.0f * MAX_F0, MAX_F0 ); // 限幅
-
-	VMC_Calc_T_Joint( vmc_r ); // 计算期望的关节输出力矩
-
-	// 额定扭矩
-	Leg_Saturate( &vmc_r->torque_set[1], -1.0f * MAX_TORQUE_DM4310, MAX_TORQUE_DM4310 );
-	Leg_Saturate( &vmc_r->torque_set[0], -1.0f * MAX_TORQUE_DM4310, MAX_TORQUE_DM4310 );
-}
-
-void Right_Control( void )
+static void Right_Control( void )
 {
 	static float err[6] = { 0.0f };
 	static uint32_t right_dwt = 0;
 	static float dt = 0;
 
-	right.phi1 = pi / 2.0f + chassis_move.joint_motor[0].para.pos + 1.88106048f;
-	right.phi4 = pi / 2.0f + chassis_move.joint_motor[1].para.pos - 1.88106048f;
+	Chassis_R_Feedback_Update( &chassis_move, &chassis_right_leg, &INS );
 
-	right.pitch = INS.Pitch;
-	right.d_pitch = INS.Gyro[0];
-
-	chassis_move.total_yaw = INS.YawTotalAngle;
-	chassis_move.roll = INS.Roll;
-	chassis_move.theta_err = 0.0f - ( right.theta + left.theta );
-
-	if( right.pitch > 0.36f || right.pitch < -0.36f )
+	if( chassis_right_leg.pitch > 0.34f || chassis_right_leg.pitch < -0.34f )
 	{
 		chassis_move.recover_flag = 1;
 	}
@@ -213,162 +146,123 @@ void Right_Control( void )
 		chassis_move.recover_flag = 0;
 	}
 
-	right.YD = right.l4 * arm_sin_f32( right.phi4 );
-	right.YB = right.l1 * arm_sin_f32( right.phi1 );
-	right.XD = right.l5 + right.l4 * arm_cos_f32( right.phi4 );
-	right.XB = right.l1 * arm_cos_f32( right.phi1 );
-
-	right.l_BD = sqrt(
-			( right.XD - right.XB ) * ( right.XD - right.XB ) +
-			( right.YD - right.YB ) * ( right.YD - right.YB ) );
-
-	right.A0 = 2 * right.l2 * ( right.XD - right.XB );
-	right.B0 = 2 * right.l2 * ( right.YD - right.YB );
-	right.C0 = right.l2 * right.l2 + right.l_BD * right.l_BD - right.l3 * right.l3;
-	right.phi2 = 2 *
-				 atan2f( ( right.B0 +
-						   sqrt( right.A0 * right.A0 + right.B0 * right.B0 - right.C0 * right.C0 ) ),
-						 right.A0 + right.C0 );
-	right.phi3 = atan2f( right.YB - right.YD + right.l2 * arm_sin_f32( right.phi2 ),
-						 right.XB - right.XD + right.l2 * arm_cos_f32( right.phi2 ) );
-
-	right.XC = right.l1 * arm_cos_f32( right.phi1 ) + right.l2 * arm_cos_f32( right.phi2 );
-	right.YC = right.l1 * arm_sin_f32( right.phi1 ) + right.l2 * arm_sin_f32( right.phi2 );
-
-	//	right . L0 = sqrt ((right . XC - right . l5 / 2.0f) * (right . XC - right . l5 / 2.0f) + right . YC * right . YC);
-	//	right . phi0 = atan2f (right . YC, (right . XC - right . l5 / 2.0f));
-	//////////////////////////////////////////更改重心///////////////////////////////////////////////////////
-	right.L0 = sqrt( ( right.XC - right.l5 / 2.0f ) * ( right.XC - right.l5 / 2.0f ) + right.YC * right.YC );
-	right.phi0 = atan2f( right.YC, ( right.XC - right.l5 / 2.0f ) );
-	//////////////////////////////////////////////////////////////////////////////////////////////////////
-
-	right.alpha = pi / 2.0f - right.phi0;
-	if( dt == 0 )
-	{
-		right.last_phi0 = right.phi0;
-	}
 	dt = DWT_GetDeltaT( &right_dwt );
 
-	right.d_phi0 = ( right.phi0 - right.last_phi0 ) / dt;
+	VMC_Calc_Base_Data_Right(&chassis_right_leg,&INS,dt);
 
-	right.d_alpha = 0.0f - left.d_phi0;
+	chassis_right_leg.v = -chassis_move.v_filter;
+	chassis_right_leg.x = -chassis_move.x_filter;
 
-	right.theta = pi / 2.0f - right.pitch - right.phi0;
-	right.d_theta = -right.d_pitch - right.d_phi0;
+	chassis_right_leg.v_tar = -chassis_move.v_set;
+	chassis_right_leg.x_tar = -chassis_move.x_set;
 
-	right.last_phi0 = right.phi0;
-
-	right.d_L0 = ( right.L0 - right.last_L0 ) / dt;
-	right.dd_L0 = ( right.d_L0 - right.last_d_L0 ) / dt;
-
-	right.last_d_L0 = right.d_L0;
-	right.last_L0 = right.L0;
-
-	right.dd_theta = ( right.d_theta - right.last_d_theta ) / dt;
-	right.last_d_theta = right.d_theta;
-
-	right.v = -chassis_move.v_filter;
-	right.x = -chassis_move.x_filter;
-
-	right.v_tar = -chassis_move.v_set;
-	right.x_tar = -chassis_move.x_set;
-
-	chassis_move.turn_T = Turn_Pid.Kp * ( chassis_move.turn_set - chassis_move.total_yaw ) -
-						  Turn_Pid.Kd * INS.Gyro[2]; // 这样计算更稳一点
-	Leg_Saturate( &chassis_move.turn_T, -1.0f * TURN_PID_MAX_OUT, TURN_PID_MAX_OUT );
-	chassis_move.roll_f0 =
-			Roll_Pid.Kp * ( chassis_move.roll_set - chassis_move.roll ) - Roll_Pid.Kd * INS.Gyro[1];
-	Leg_Saturate( &chassis_move.roll_f0, -1.0f * ROLL_PID_MAX_OUT, ROLL_PID_MAX_OUT );
-	chassis_move.leg_tp = PID_Calc( &Tp_Pid, chassis_move.theta_err, 0.0f ); // 防劈叉pid计算
-	Leg_Saturate( &chassis_move.leg_tp, -1.0f * TP_PID_MAX_OUT, TP_PID_MAX_OUT );
-
-	for( int i = 0; i < 12; i++ )
+	if((chassis_move.nomotion_start_cnt > 150 ) && (chassis_move.nomotion_start_cnt < 600))
 	{
-		LQR_K_R[i] = LQR_K_Calc( &Poly_Coefficient[i][0], right.L0 );
+		for( int i = 0; i < 12; i++ )
+		{
+			LQR_K_R[i] = LQR_K_Calc( &Poly_Coefficient_Position[i][0], chassis_right_leg.L0 );
+		}
+	}
+	else
+	{
+		for( int i = 0; i < 12; i++ )
+		{
+			LQR_K_R[i] = LQR_K_Calc( &Poly_Coefficient_Speed[i][0], chassis_right_leg.L0 );
+		}
 	}
 
-	err[0] = 0.0f - right.theta;
-	err[1] = 0.0f - right.d_theta;
-	err[2] = right.x_tar - right.x;
-	err[3] = right.v_tar - right.v;
-	err[4] = 0.0f - right.pitch;
-	err[5] = 0.0f - right.d_pitch;
+	err[0] = 0.0f - chassis_right_leg.theta;
+	err[1] = 0.0f - chassis_right_leg.d_theta;
+	err[2] = chassis_right_leg.x_tar - chassis_right_leg.x - ( -offset_x_filter );
+	err[3] = chassis_right_leg.v_tar - chassis_right_leg.v + ( -offset_v_set );
+	err[4] = offset_pitch_set - chassis_right_leg.pitch;
+	err[5] = 0.0f - chassis_right_leg.d_pitch;
 
 	chassis_move.wheel_motor[0].wheel_T = 0.0f;
+
 	for( int i = 0; i < 6; i++ )
 	{
 		chassis_move.wheel_motor[0].wheel_T += LQR_K_R[i] * err[i];
-		data_view[i] = err[i];
 	}
 	// 转向环
 	chassis_move.wheel_motor[0].wheel_T += chassis_move.turn_T;
-	data_view[6] = chassis_move.wheel_motor[0].wheel_T;
 
-	right.Tp = 0.0f;
+	chassis_right_leg.Tp = 0.0f;
+
 	for( int i = 6; i < 12; i++ )
 	{
-		right.Tp -= LQR_K_R[i] * err[i - 6];
-		//		data_view[i+1] =  err[i-6];
+		chassis_right_leg.Tp -= LQR_K_R[i] * err[i - 6];
 	}
 	// 防劈腿
-	//	right . Tp += chassis_move . leg_tp;
-	//	data_view[13] = right . Tp;
-	//
+
 	// 支持力
-	right.F0 = MG / arm_cos_f32( right.theta ) + PID_Calc( &LegR_Pid, right.L0, chassis_move.leg_set );
+	chassis_right_leg.F0 = MG / arm_cos_f32( chassis_right_leg.theta ) +
+						   PID_Position( &leg_r_length_pid, chassis_right_leg.L0, chassis_move.leg_set );
 
-	// 反解支持力
-	//	right . F_N = right . F0 * arm_cos_f32 (right . theta) +
-	//	             right . Tp * arm_sin_f32 (right . theta) / right . L0; // 腿部机构的力+轮子重力，这里忽略了轮子质量*驱动轮竖直方向运动加速度
-	//	vmc->F_N=vmc->F0*arm_cos_f32(vmc->theta)+vmc->Tp*arm_sin_f32(vmc->theta)/vmc->L0
-	//+0.6f*(ins->MotionAccel_n[2]-vmc->dd_L0*arm_cos_f32(vmc->theta)+2.0f*vmc->d_L0*vmc->d_theta*arm_sin_f32(vmc->theta)+vmc->L0*vmc->dd_theta*arm_sin_f32(vmc->theta)+vmc->L0*vmc->d_theta*vmc->d_theta*arm_cos_f32(vmc->theta));
-	right.F_N = Leg_Force_Calc( &right, chassis_move.joint_motor[2].para.tor,
-								chassis_move.joint_motor[3].para.tor );
-	data_view[7] = right.F_N;
-	if( chassis_move.recover_flag == 0 && right.F_N < 0.0f && chassis_move.leg_change_flag == 0 )
+	if( chassis_move.standup_start_cnt < 200 )
+	{
+		chassis_right_leg.F0 = float_constrain( chassis_right_leg.F0, ( -10.0f ), ( 10.0f ) );
+	}
+//	反解支持力
+	R_FN1 = chassis_right_leg.F0 * arm_cos_f32( chassis_right_leg.theta ) +
+			chassis_right_leg.Tp * arm_sin_f32( chassis_right_leg.theta ) /
+			chassis_right_leg.L0; // 腿部机构的力+轮子重力，这里忽略了轮子质量*驱动轮竖直方向运动加速度
+
+	chassis_right_leg.T1 = chassis_move.joint_motor[2].para.tor;
+	chassis_right_leg.T2 = chassis_move.joint_motor[3].para.tor;
+
+	Leg_Force_Calc( &chassis_right_leg);
+	
+	chassis_right_leg.F_N = LowPassFilter1p_Update(&right_F_N_lpf,chassis_right_leg.F_N);
+	
+	VMC_FN_Ground_Detection_R(&chassis_right_leg,&right_F_N_maf,0.0f);
+
+	data_view[8] = R_FN1;
+
+	data_view[10] = chassis_right_leg.F_N;
+
+	if( chassis_move.recover_flag == 0 && chassis_right_leg.F_N < 0.0f && chassis_move.leg_length_change_flag == 0 )
 	{ // 离地了
-		right.OffGround_flag = 1;
+		chassis_right_leg.off_ground_flag = 1;
 		chassis_move.wheel_motor[0].wheel_T = 0.0f;
-		right.Tp = 0;
-		right.Tp -= LQR_K_R[6] * err[0];
-		right.Tp -= LQR_K_R[7] * err[1];
+		chassis_right_leg.Tp = 0.0f;
+		chassis_right_leg.Tp -= LQR_K_R[6] * err[0];
+		chassis_right_leg.Tp -= LQR_K_R[7] * err[1];
 	}
 	else
 	{
-		right.OffGround_flag = 0;
-		right.F0 -= chassis_move.roll_f0;
+		chassis_right_leg.off_ground_flag = 0;
+		chassis_right_leg.F0 -= chassis_move.roll_f0;
 	}
 
-	Leg_Saturate( &right.F0, -1.0f * MAX_F0, MAX_F0 );
+	Leg_Saturate( &chassis_right_leg.F0, -1.0f * MAX_F0, MAX_F0 );
 
-	if( left.OffGround_flag == 1 && right.OffGround_flag == 1 )
+	chassis_right_leg.j11 = ( chassis_right_leg.l1 * arm_sin_f32( chassis_right_leg.phi0 - chassis_right_leg.phi3 ) *
+							  arm_sin_f32( chassis_right_leg.phi1 - chassis_right_leg.phi2 ) ) /
+							arm_sin_f32( chassis_right_leg.phi3 - chassis_right_leg.phi2 );
+	chassis_right_leg.j12 = ( chassis_right_leg.l1 * arm_cos_f32( chassis_right_leg.phi0 - chassis_right_leg.phi3 ) *
+							  arm_sin_f32( chassis_right_leg.phi1 - chassis_right_leg.phi2 ) ) /
+							( chassis_right_leg.L0 * arm_sin_f32( chassis_right_leg.phi3 - chassis_right_leg.phi2 ) );
+	chassis_right_leg.j21 = ( chassis_right_leg.l4 * arm_sin_f32( chassis_right_leg.phi0 - chassis_right_leg.phi2 ) *
+							  arm_sin_f32( chassis_right_leg.phi3 - chassis_right_leg.phi4 ) ) /
+							arm_sin_f32( chassis_right_leg.phi3 - chassis_right_leg.phi2 );
+	chassis_right_leg.j22 = ( chassis_right_leg.l4 * arm_cos_f32( chassis_right_leg.phi0 - chassis_right_leg.phi2 ) *
+							  arm_sin_f32( chassis_right_leg.phi3 - chassis_right_leg.phi4 ) ) /
+							( chassis_right_leg.L0 * arm_sin_f32( chassis_right_leg.phi3 - chassis_right_leg.phi2 ) );
+
+	if( chassis_move.standup_start_cnt < 150 )
 	{
-		chassis_move.body_offground_flag = 1;
-		chassis_move.x_filter = 0.0f;
-		chassis_move.x_set = 0.0f;
-		chassis_move.turn_set = chassis_move.total_yaw;
+		chassis_right_leg.Tp = float_constrain( chassis_right_leg.Tp, ( -1.0f ), ( 1.0f ) );
 	}
-	else
-	{
-		chassis_move.body_offground_flag = 0;
-	}
-	data_view[9] = left.OffGround_flag;
-	data_view[10] = right.OffGround_flag;
-	right.j11 = ( right.l1 * arm_sin_f32( right.phi0 - right.phi3 ) * arm_sin_f32( right.phi1 - right.phi2 ) ) /
-				arm_sin_f32( right.phi3 - right.phi2 );
-	right.j12 = ( right.l1 * arm_cos_f32( right.phi0 - right.phi3 ) * arm_sin_f32( right.phi1 - right.phi2 ) ) /
-				( right.L0 * arm_sin_f32( right.phi3 - right.phi2 ) );
-	right.j21 = ( right.l4 * arm_sin_f32( right.phi0 - right.phi2 ) * arm_sin_f32( right.phi3 - right.phi4 ) ) /
-				arm_sin_f32( right.phi3 - right.phi2 );
-	right.j22 = ( right.l4 * arm_cos_f32( right.phi0 - right.phi2 ) * arm_sin_f32( right.phi3 - right.phi4 ) ) /
-				( right.L0 * arm_sin_f32( right.phi3 - right.phi2 ) );
 
-	right.torque_set[0] = right.j11 * right.F0 + right.j12 * right.Tp;
-	right.torque_set[1] = right.j21 * right.F0 + right.j22 * right.Tp;
+	chassis_right_leg.torque_set[0] =
+			chassis_right_leg.j11 * chassis_right_leg.F0 + chassis_right_leg.j12 * chassis_right_leg.Tp;
+	chassis_right_leg.torque_set[1] =
+			chassis_right_leg.j21 * chassis_right_leg.F0 + chassis_right_leg.j22 * chassis_right_leg.Tp;
 
 	//	Leg_Saturate (&chassis_move.wheel_motor[0].wheel_T, -1.0f * MAX_TORQUE_DJI3508, MAX_TORQUE_DJI3508);
-	Leg_Saturate( &right.torque_set[0], -1.0f * MAX_TORQUE_DM4310, MAX_TORQUE_DM4310 );
-	Leg_Saturate( &right.torque_set[1], -1.0f * MAX_TORQUE_DM4310, MAX_TORQUE_DM4310 );
+	Leg_Saturate( &chassis_right_leg.torque_set[0], -1.0f * MAX_TORQUE_DM4310, MAX_TORQUE_DM4310 );
+	Leg_Saturate( &chassis_right_leg.torque_set[1], -1.0f * MAX_TORQUE_DM4310, MAX_TORQUE_DM4310 );
 }
 
 // TODO:跳跃：分阶段，缩腿，给支持力
