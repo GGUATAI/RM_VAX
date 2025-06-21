@@ -1,5 +1,6 @@
 #include "main.h"
 #include "cmsis_os.h"
+#include "stm32h7xx_hal_uart.h"
 #include "usart.h"
 
 #define DEVICE_USART_CNT 4     // DM_H7至多分配3个串口

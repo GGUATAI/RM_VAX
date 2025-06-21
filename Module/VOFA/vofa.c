@@ -5,9 +5,8 @@
  * 	版本			作者			编写日期			内容
  * 	v1.0		冯俊玮		2024/9/10		向上位机vofa+发送数据
  */
-#include "main.h"
 #include "vofa.h"
-#include "usart.h"
+#include "bsp_usart.h"
 #define MAX_BUFFER_SIZE 128
 uint8_t send_buf[MAX_BUFFER_SIZE];
 uint16_t cnt = 0;

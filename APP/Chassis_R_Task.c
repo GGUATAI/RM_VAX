@@ -32,12 +32,14 @@ osThreadId_t chassis_r_task_handel;
 
 float LQR_K_R[12] = PARA;
 
-float R_FN1;
 static moving_average_filter_t right_F_N_maf;
 static lowpass_filter1p_info_t right_F_N_lpf;
+static ramp_function_source_t *right_F_0_ramp;
 
 static void Chassis_R_Base_Init( chassis_leg_t *chassis, vmc_leg_t *vmc );
+
 static void Chassis_R_Feedback_Update( chassis_leg_t *chassis, vmc_leg_t *vmc, INS_t *ins );
+
 static void Right_Control( void );
 
 void Chassis_R_Init( void )
@@ -45,7 +47,7 @@ void Chassis_R_Init( void )
 	osThreadAttr_t attr = {
 			.name = "Chassis_R_Task",
 			.stack_size = 128 * 8,
-			.priority = ( osPriority_t )osPriorityRealtime7, };
+			.priority = ( osPriority_t )osPriorityRealtime6, };
 	chassis_r_task_handel = osThreadNew( Chassis_R_Task, NULL, &attr );
 }
 
@@ -56,7 +58,7 @@ void Chassis_R_Task( void *argument )
 {
 	while( INS.ins_flag == 0 )
 	{ // 等待加速度收敛
-		osDelay( 1 );
+		osDelay( 2 );
 	}
 
 	Chassis_R_Base_Init( &chassis_move, &chassis_right_leg ); // 初始化右边两个关节电机和右边轮毂电机的id和控制模式、初始化腿部
@@ -83,6 +85,15 @@ ramp_init_config_t chassis_r_length_pid_ramp_config =
 				.ramp_state = SLOPE_FIRST_REAL,
 		};
 
+ramp_init_config_t chassis_r_F0_forward_config = {
+		.decrease_value = 1.25f,
+		.increase_value = 1.25f,
+		.frame_period = 0.001f,
+		.max_value = 0.0f,
+		.min_value = 0.0f,
+		.ramp_state = SLOPE_FIRST_REAL,
+};
+
 static void Chassis_R_Base_Init( chassis_leg_t *chassis, vmc_leg_t *vmc )
 {
 	joint_motor_init( &chassis->joint_motor[0], 0, MIT_MODE ); // 发送id为0
@@ -93,17 +104,20 @@ static void Chassis_R_Base_Init( chassis_leg_t *chassis, vmc_leg_t *vmc )
 
 	VMC_Init( vmc ); // 给杆长赋值
 
-	Average_Init( &right_F_N_maf, 10 );
-	LowPassFilter1p_Init( &right_F_N_lpf, 0.125f );
+	Average_Init( &right_F_N_maf, 20 );
+	LowPass_Filter1p_Init( &right_F_N_lpf, 0.225f );
+
+	right_F_0_ramp = ramp_init( &chassis_r_F0_forward_config );
 
 	leg_r_length_pid.Kp = leg_length_pid_kp;
 	leg_r_length_pid.Ki = leg_length_pid_ki;
 	leg_r_length_pid.Kd = leg_length_pid_kd;
 	leg_r_length_pid.Output_Max = leg_length_pid_max_out;
 	leg_r_length_pid.output_LPF_RC = 0.125f;
-	leg_r_length_pid.dead_band = 0.0f;
+	leg_r_length_pid.dead_band = 0.0001f;
+	leg_l_length_pid.derivative_LPF_RC = 0.15f;
 	leg_r_length_pid.ramp_target = ramp_init( &chassis_r_length_pid_ramp_config );
-	leg_r_length_pid.improve = PID_IMPROVE_NONE_MOTION;//PID_RAMP_TARGET | PID_OUTPUT_FILTER;
+	leg_r_length_pid.improve = PID_DERIVATIVE_ON_MEASUREMENT | PID_DERIVATIVE_FILTER;//PID_RAMP_TARGET | PID_OUTPUT_FILTER;
 
 	for( int j = 0; j < 10; j++ )
 	{
@@ -122,11 +136,11 @@ static void Chassis_R_Feedback_Update( chassis_leg_t *chassis, vmc_leg_t *vmc, I
 	vmc->phi1 = PI / 2.0f + chassis_move.joint_motor[0].para.pos + 1.88106048f;
 	vmc->phi4 = PI / 2.0f + chassis_move.joint_motor[1].para.pos - 1.88106048f;
 
-	vmc->pitch = ins->Pitch;
-	vmc->d_pitch = ins->Gyro[0];
+	vmc->pitch = (ins->Pitch) * 0.8f + vmc->pitch * 0.2f;
+	vmc->d_pitch = (ins->Gyro[0]) * 0.8f + vmc->pitch * 0.2f;
 
-	chassis->pitch_r = ins->Pitch;
-	chassis->pitch_gyro_r = ins->Gyro[0];
+	chassis->pitch_l = vmc->pitch;
+	chassis->pitch_gyro_l = vmc->d_pitch;
 }
 
 static void Right_Control( void )
@@ -148,7 +162,7 @@ static void Right_Control( void )
 
 	dt = DWT_GetDeltaT( &right_dwt );
 
-	VMC_Calc_Base_Data_Right(&chassis_right_leg,&INS,dt);
+	VMC_Calc_Base_Data( &chassis_right_leg, &INS, dt );
 
 	chassis_right_leg.v = -chassis_move.v_filter;
 	chassis_right_leg.x = -chassis_move.x_filter;
@@ -156,11 +170,38 @@ static void Right_Control( void )
 	chassis_right_leg.v_tar = -chassis_move.v_set;
 	chassis_right_leg.x_tar = -chassis_move.x_set;
 
-	if((chassis_move.nomotion_start_cnt > 150 ) && (chassis_move.nomotion_start_cnt < 600))
+	if( ps_flag == 1 )
 	{
-		for( int i = 0; i < 12; i++ )
+		if( ( chassis_move.nomotion_start_cnt > 150 ) && ( chassis_move.nomotion_start_cnt < 600 ) )
 		{
-			LQR_K_R[i] = LQR_K_Calc( &Poly_Coefficient_Position[i][0], chassis_right_leg.L0 );
+			for( int i = 0; i < 12; i++ )
+			{
+				LQR_K_R[i] = LQR_K_Calc( &Poly_Coefficient_Position[i][0], chassis_right_leg.L0 );
+			}
+		}
+		else
+		{
+			for( int i = 0; i < 12; i++ )
+			{
+				LQR_K_R[i] = LQR_K_Calc( &Poly_Coefficient_Speed[i][0], chassis_right_leg.L0 );
+			}
+		}
+	}
+	else if( ps_flag == 2 )
+	{
+		if( ( chassis_move.nomotion_start_cnt > 150 ) )
+		{
+			for( int i = 0; i < 12; i++ )
+			{
+				LQR_K_R[i] = LQR_K_Calc( &Poly_Coefficient_Position[i][0], chassis_right_leg.L0 );
+			}
+		}
+		else
+		{
+			for( int i = 0; i < 12; i++ )
+			{
+				LQR_K_R[i] = LQR_K_Calc( &Poly_Coefficient_Speed[i][0], chassis_right_leg.L0 );
+			}
 		}
 	}
 	else
@@ -171,7 +212,7 @@ static void Right_Control( void )
 		}
 	}
 
-	err[0] = 0.0f - chassis_right_leg.theta;
+	err[0] = offset_theta_set - chassis_right_leg.theta;
 	err[1] = 0.0f - chassis_right_leg.d_theta;
 	err[2] = chassis_right_leg.x_tar - chassis_right_leg.x - ( -offset_x_filter );
 	err[3] = chassis_right_leg.v_tar - chassis_right_leg.v + ( -offset_v_set );
@@ -193,46 +234,46 @@ static void Right_Control( void )
 	{
 		chassis_right_leg.Tp -= LQR_K_R[i] * err[i - 6];
 	}
-	// 防劈腿
 
+	chassis_right_leg.Tp += chassis_move.leg_tp;
+	// 防劈腿
+	chassis_right_leg.F_0_forward = MG / arm_cos_f32( chassis_right_leg.theta );
+//	chassis_right_leg.F_0_forward = ramp_calc( right_F_0_ramp, chassis_right_leg.F_0_forward );
 	// 支持力
 	chassis_right_leg.F0 = MG / arm_cos_f32( chassis_right_leg.theta ) +
 						   PID_Position( &leg_r_length_pid, chassis_right_leg.L0, chassis_move.leg_set );
 
-	if( chassis_move.standup_start_cnt < 200 )
+	if( chassis_move.standup_start_cnt < 250 )
 	{
 		chassis_right_leg.F0 = float_constrain( chassis_right_leg.F0, ( -10.0f ), ( 10.0f ) );
 	}
-//	反解支持力
-	R_FN1 = chassis_right_leg.F0 * arm_cos_f32( chassis_right_leg.theta ) +
-			chassis_right_leg.Tp * arm_sin_f32( chassis_right_leg.theta ) /
-			chassis_right_leg.L0; // 腿部机构的力+轮子重力，这里忽略了轮子质量*驱动轮竖直方向运动加速度
 
 	chassis_right_leg.T1 = chassis_move.joint_motor[2].para.tor;
 	chassis_right_leg.T2 = chassis_move.joint_motor[3].para.tor;
 
-	Leg_Force_Calc( &chassis_right_leg);
-	
-	chassis_right_leg.F_N = LowPassFilter1p_Update(&right_F_N_lpf,chassis_right_leg.F_N);
-	
-	VMC_FN_Ground_Detection_R(&chassis_right_leg,&right_F_N_maf,0.0f);
+	Leg_Force_Calc( &chassis_right_leg );
 
-	data_view[8] = R_FN1;
+	chassis_right_leg.F_N = 140.05f + LowPass_Filter1p_Update( &right_F_N_lpf, chassis_right_leg.F_N );
 
-	data_view[10] = chassis_right_leg.F_N;
+	VMC_FN_Ground_Detection_R( &chassis_right_leg, &right_F_N_maf, 20.0f );
 
-	if( chassis_move.recover_flag == 0 && chassis_right_leg.F_N < 0.0f && chassis_move.leg_length_change_flag == 0 )
+	data_view[8] = chassis_right_leg.F0;
+
+	data_view[9] = chassis_right_leg.F_N;
+
+	if( chassis_move.recover_flag == 0 && chassis_right_leg.F_N < 20.0f && chassis_move.leg_length_change_flag == 0 )
 	{ // 离地了
 		chassis_right_leg.off_ground_flag = 1;
 		chassis_move.wheel_motor[0].wheel_T = 0.0f;
 		chassis_right_leg.Tp = 0.0f;
 		chassis_right_leg.Tp -= LQR_K_R[6] * err[0];
 		chassis_right_leg.Tp -= LQR_K_R[7] * err[1];
+		chassis_right_leg.Tp += chassis_move.leg_tp;
 	}
 	else
 	{
-		chassis_right_leg.off_ground_flag = 0;
-		chassis_right_leg.F0 -= chassis_move.roll_f0;
+	chassis_right_leg.off_ground_flag = 0;
+	chassis_right_leg.F0 -= chassis_move.roll_f0;
 	}
 
 	Leg_Saturate( &chassis_right_leg.F0, -1.0f * MAX_F0, MAX_F0 );
@@ -250,7 +291,7 @@ static void Right_Control( void )
 							  arm_sin_f32( chassis_right_leg.phi3 - chassis_right_leg.phi4 ) ) /
 							( chassis_right_leg.L0 * arm_sin_f32( chassis_right_leg.phi3 - chassis_right_leg.phi2 ) );
 
-	if( chassis_move.standup_start_cnt < 150 )
+	if( chassis_move.standup_start_cnt < 250 )
 	{
 		chassis_right_leg.Tp = float_constrain( chassis_right_leg.Tp, ( -1.0f ), ( 1.0f ) );
 	}

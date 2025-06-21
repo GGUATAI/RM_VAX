@@ -40,48 +40,34 @@ typedef struct
 /**
  * @brief 二阶低通滤波器信息的结构体.
  */
-
 typedef struct
 {
 	bool Initialized; // 初始化标志 0:未初始化 1：初始化
 	float Input;      // 当前输入
 	float Output[3];  // 输出 现在和过去两次的输出
 	float Alpha[3];   // 二阶滤波器系数
-
 }lowpass_filter2p_info_t;
-
-//typedef struct
-//{
-//	bool Initialized; // 初始化标志 0:未初始化 1：初始化
-//	float Input;      // 当前输入
-//	float Output[10]; // 输出
-//	float Alpha;      // 滤波系数
-//}movingaverage_filter_t;
 
 /* Extern Functions Prototypes ---------------------------------------------*/
 
 /**
  * @brief 根据函数中指定的参数初始化一阶低通滤波器.
  */
-extern void LowPassFilter1p_Init( lowpass_filter1p_info_t *LPF, float Alpha );
+extern void LowPass_Filter1p_Init( lowpass_filter1p_info_t *LPF, float Alpha );
 
 /**
  * @brief 根据函数中指定的参数更新（计算）一阶低通滤波器
  */
-extern float LowPassFilter1p_Update( lowpass_filter1p_info_t *lpf, float input );
+extern float LowPass_Filter1p_Update( lowpass_filter1p_info_t *lpf, float input );
 
 /**
  * @brief 根据函数中指定的参数初始化二阶低通滤波器
  */
-extern void LowPassFilter2p_Init( lowpass_filter2p_info_t *lpf, float alpha[3] );
+extern void LowPass_Filter2p_Init( lowpass_filter2p_info_t *lpf, float alpha[3] );
 
 /**
  * @brief 根据函数中指定的参数更新（计算）二阶低通滤波器
  */
-extern float LowPassFilter2p_Update( lowpass_filter2p_info_t *lpf, float input );
-
-//extern void MOVINGAVERAGEFILTER_Init( movingaverage_filter_t *MAF );
-//
-//extern float MovingAverageFilter_Update( movingaverage_filter_t *MAF, float Input );
+extern float LowPass_Filter2p_Update( lowpass_filter2p_info_t *lpf, float input );
 
 #endif // LOWPASS_FILTER_H

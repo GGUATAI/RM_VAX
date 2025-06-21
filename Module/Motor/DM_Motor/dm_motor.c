@@ -100,8 +100,10 @@ void DM4310_Decode(Joint_Motor_t *motor, uint8_t *rx_data, uint32_t data_len)
 		motor->para.pos = uint_to_float(motor->para.p_int, P_MIN, P_MAX, 16); // (-12.5,12.5)
 		motor->para.vel = uint_to_float(motor->para.v_int, V_MIN, V_MAX, 12); // (-30.0,30.0)
 		motor->para.tor = uint_to_float(motor->para.t_int, T_MIN, T_MAX, 12); // (-10.0,10.0)
+		motor->para.tor = motor->para.tor * 0.8f + motor->para.last_tor * 0.2f;
 		motor->para.Tmos = (float)(rx_data[6]);
 		motor->para.Tcoil = (float)(rx_data[7]);
+		motor->para.last_tor = motor->para.tor;
 	}
 }
 
@@ -114,8 +116,8 @@ void DJI3508_Decode(Wheel_Motor_t *motor, uint8_t *rx_data, uint32_t data_len)
         motor->para.vel /= 60;                                              // rps
         motor->para.vel /= REDUCTION_RATIO;                                 // ��ȥ���ٱ�
         motor->para.tor = (float)((int16_t)(rx_data[4] << 8) + rx_data[5]);
+		motor->para.tor = motor->para.tor * 0.8f + motor->para.last_tor * 0.2f;
         motor->para.Tmos = (float)(uint8_t)rx_data[6];
-
         // 268/17
     }
 }

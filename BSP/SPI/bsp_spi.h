@@ -1,5 +1,6 @@
 #include "main.h"
 #include "cmsis_os.h"
+#include "stm32h7xx_hal_spi.h"
 #include "spi.h"
 
 /* 根据开发板引出的spi引脚以及CubeMX中的初始化配置设定 */

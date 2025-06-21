@@ -24,6 +24,7 @@ typedef struct
 
 	float d_phi0;    // 现在C点角度phi0的变换率
 	float last_phi0; // 上一次C点角度，用于计算角度phi0的变换率d_phi0
+	float last_d_phi0;
 
 	float A0, B0, C0; // 中间变量
 	float phi2, phi3;
@@ -66,6 +67,9 @@ typedef struct
 
 	float wheel_m;
 
+	float F_0_forward;
+	float roll_f0_forward;
+
 	uint8_t first_init_flag; //初始化标志
 	uint8_t off_ground_flag; // 离地标志
 	uint8_t leg_flag; // 腿长完成标志
@@ -76,9 +80,8 @@ extern moving_average_filter_t F_N_R_filter;
 
 extern void VMC_Init( vmc_leg_t *vmc ); // 给杆长赋值
 
-extern void VMC_Calc_Base_Data_Right( vmc_leg_t *vmc, INS_t *ins, float dt ); // 计算theta和d_theta给lqr用，同时也计算腿长L0
-extern void VMC_Calc_Base_Data_Left( vmc_leg_t *vmc, INS_t *ins, float dt );
-
+//extern void VMC_Calc_Base_Data_Right( vmc_leg_t *vmc, INS_t *ins, float dt ); // 计算theta和d_theta给lqr用，同时也计算腿长L0
+extern void VMC_Calc_Base_Data( vmc_leg_t *vmc, INS_t *ins, float dt );
 extern void VMC_Calc_T_Joint( vmc_leg_t *vmc ); // 计算期望的关节输出力矩
 
 extern void VMC_FN_Ground_Detection_R( vmc_leg_t *vmc,moving_average_filter_t *filter,float dead_line); // 右腿离地检测

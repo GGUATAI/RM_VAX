@@ -1,6 +1,5 @@
 vanguard_h7_x_rm_leg\bsp_dwt.o: ..\BSP\DWT\bsp_dwt.c
 vanguard_h7_x_rm_leg\bsp_dwt.o: ..\BSP\DWT\bsp_dwt.h
-vanguard_h7_x_rm_leg\bsp_dwt.o: D:\Keil_v5\ARM\ARMCOMPLIER506\Bin\..\include\stdint.h
 vanguard_h7_x_rm_leg\bsp_dwt.o: ../Drivers/STM32H7xx_HAL_Driver/Inc/stm32h7xx_hal.h
 vanguard_h7_x_rm_leg\bsp_dwt.o: ../Core/Inc/stm32h7xx_hal_conf.h
 vanguard_h7_x_rm_leg\bsp_dwt.o: ../Drivers/STM32H7xx_HAL_Driver/Inc/stm32h7xx_hal_rcc.h
@@ -8,6 +7,7 @@ vanguard_h7_x_rm_leg\bsp_dwt.o: ../Drivers/STM32H7xx_HAL_Driver/Inc/stm32h7xx_ha
 vanguard_h7_x_rm_leg\bsp_dwt.o: ../Drivers/CMSIS/Device/ST/STM32H7xx/Include/stm32h7xx.h
 vanguard_h7_x_rm_leg\bsp_dwt.o: ../Drivers/CMSIS/Device/ST/STM32H7xx/Include/stm32h723xx.h
 vanguard_h7_x_rm_leg\bsp_dwt.o: ../Drivers/CMSIS/Include/core_cm7.h
+vanguard_h7_x_rm_leg\bsp_dwt.o: D:\Keil_v5\ARM\ARMCOMPLIER506\Bin\..\include\stdint.h
 vanguard_h7_x_rm_leg\bsp_dwt.o: ../Drivers/CMSIS/Include/cmsis_version.h
 vanguard_h7_x_rm_leg\bsp_dwt.o: ../Drivers/CMSIS/Include/cmsis_compiler.h
 vanguard_h7_x_rm_leg\bsp_dwt.o: ../Drivers/CMSIS/Include/cmsis_armcc.h
@@ -46,6 +46,7 @@ vanguard_h7_x_rm_leg\bsp_dwt.o: ../Core/Inc/main.h
 vanguard_h7_x_rm_leg\bsp_dwt.o: D:\Keil_v5\ARM\ARMCOMPLIER506\Bin\..\include\stdbool.h
 vanguard_h7_x_rm_leg\bsp_dwt.o: D:\Keil_v5\ARM\ARMCOMPLIER506\Bin\..\include\stdlib.h
 vanguard_h7_x_rm_leg\bsp_dwt.o: D:\Keil_v5\ARM\ARMCOMPLIER506\Bin\..\include\string.h
+vanguard_h7_x_rm_leg\bsp_dwt.o: D:\Keil_v5\ARM\ARMCOMPLIER506\Bin\..\include\stdio.h
 vanguard_h7_x_rm_leg\bsp_dwt.o: ../Core/Inc/../../APP/Frame_Config.h
 vanguard_h7_x_rm_leg\bsp_dwt.o: ../Middlewares/ST/ARM/DSP/Inc/arm_math.h
 vanguard_h7_x_rm_leg\bsp_dwt.o: D:\Keil_v5\ARM\ARMCOMPLIER506\Bin\..\include\float.h

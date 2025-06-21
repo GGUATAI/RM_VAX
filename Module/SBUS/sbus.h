@@ -4,7 +4,7 @@
 #include "main.h"
 #include "cmsis_os.h"
 
-#include "bsp_usart.h"
+#include "usart.h"
 
 #define BUFF_RC_RECEIVE_SIZE 25
 #define BUFF_REMOTER_SIZE 52

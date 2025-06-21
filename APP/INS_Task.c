@@ -19,6 +19,7 @@
 
 #include "QuaternionEKF.h"
 #include "mahony_filter.h"
+#include "LPF.h"
 
 #include "bsp_PWM.h"
 
@@ -31,7 +32,11 @@ uint32_t sum = 0;
 
 INS_t INS;
 
-struct MAHONY_FILTER_t mahony;
+lowpass_filter1p_info_t  ins_acc_lpf[3];
+lowpass_filter1p_info_t  ins_gyro_lpf[3];
+lowpass_filter1p_info_t  ins_angle_lpf[3];
+
+mahony_filter_t mahony;
 Axis3f Gyro, Accel;
 float gravity[3] = { 0, 0, 9.81f };
 
@@ -48,8 +53,18 @@ void INS_Init( void )
 			.priority = ( osPriority_t )osPriorityRealtime, };
 	INS_task_handel = osThreadNew( INS_Task, NULL, &attr );
 
-	mahony_init( &mahony, 1.0f, 0.0f, 0.001f );
+	Mahony_Init( &mahony, 1.0f, 0.0f, 0.001f );
 	INS.AccelLPF = 0.0125f;
+
+	LowPass_Filter1p_Init(&ins_acc_lpf[0],0.125f);
+	LowPass_Filter1p_Init(&ins_acc_lpf[1],0.125f);
+	LowPass_Filter1p_Init(&ins_acc_lpf[2],0.125f);
+	LowPass_Filter1p_Init(&ins_gyro_lpf[0],0.125f);
+	LowPass_Filter1p_Init(&ins_gyro_lpf[1],0.125f);
+	LowPass_Filter1p_Init(&ins_gyro_lpf[2],0.125f);
+	LowPass_Filter1p_Init(&ins_angle_lpf[0],0.225f);
+	LowPass_Filter1p_Init(&ins_angle_lpf[1],0.225f);
+	LowPass_Filter1p_Init(&ins_angle_lpf[2],0.225f);
 }
 
 uint32_t INS_diff;
@@ -60,6 +75,7 @@ static void EarthFrame_To_BodyFrame(const float *vecEF, float *vecBF, float *q);
 void INS_Task( void *argument )
 {
 	uint32_t time = osKernelGetTickCount( );
+
 	while( 1 )
 	{
 		ins_dt = DWT_GetDeltaT( &INS_DWT_Count );
@@ -78,32 +94,36 @@ void INS_Task( void *argument )
 		BMI088.Gyro[1] -= 675.006165f / 291947;
 		BMI088.Gyro[2] -= 796.894104f / 291947;
 		// 浣滃紛 鍙�浠ヨ�﹜aw寰堢ǔ瀹� 鍘绘帀姣旇緝灏忕殑鍊�
-		if( fabsf( BMI088.Gyro[2] ) < 0.003f )
+		if( fabsf( BMI088.Gyro[2] ) < 0.005f )
 		{
 			BMI088.Gyro[2] = 0;
 		}
 #endif
 
 		INS.Accel[X] = BMI088.Accel[X];
+		INS.Accel[X] = LowPass_Filter1p_Update(&ins_acc_lpf[X],INS.Accel[X]);
 		INS.Accel[Y] = BMI088.Accel[Y];
+		INS.Accel[Y] = LowPass_Filter1p_Update(&ins_acc_lpf[Y],INS.Accel[Y]);
 		INS.Accel[Z] = BMI088.Accel[Z];
-
-		Accel.x = BMI088.Accel[0];
-		Accel.y = BMI088.Accel[1];
-		Accel.z = BMI088.Accel[2];
+		INS.Accel[Z] = LowPass_Filter1p_Update(&ins_acc_lpf[Z],INS.Accel[Z]);
+		Accel.x = INS.Accel[X];
+		Accel.y = INS.Accel[Y];
+		Accel.z = INS.Accel[Z];
 
 		INS.Gyro[X] = BMI088.Gyro[X];
+		INS.Gyro[X] = LowPass_Filter1p_Update(&ins_gyro_lpf[X],INS.Gyro[X]);
 		INS.Gyro[Y] = BMI088.Gyro[Y];
+		INS.Gyro[Y] = LowPass_Filter1p_Update(&ins_gyro_lpf[Y],INS.Gyro[Y]);
 		INS.Gyro[Z] = BMI088.Gyro[Z];
+		INS.Gyro[Z] = LowPass_Filter1p_Update(&ins_gyro_lpf[Z],INS.Gyro[Z]);
+		Gyro.x = INS.Gyro[X];
+		Gyro.y = INS.Gyro[Y];
+		Gyro.z = INS.Gyro[Z];
 
-		Gyro.x = BMI088.Gyro[0];
-		Gyro.y = BMI088.Gyro[1];
-		Gyro.z = BMI088.Gyro[2];
-
-		mahony_input( &mahony, Gyro, Accel );
-		mahony_update( &mahony );
-		mahony_output( &mahony );
-		RotationMatrix_update( &mahony );
+		Mahony_Input( &mahony, Gyro, Accel );
+		Mahony_Update( &mahony );
+		Mahony_Output( &mahony );
+		RotationMatrix_Update( &mahony );
 
 		INS.q[0] = mahony.q0;
 		INS.q[1] = mahony.q1;
@@ -131,7 +151,7 @@ void INS_Task( void *argument )
 		{
 			INS.MotionAccel_n[1] = 0.0f; // y轴
 		}
-		if( fabsf( INS.MotionAccel_n[2] ) < 0.04f )
+		if( fabsf( INS.MotionAccel_n[2] ) < 0.06f )
 		{
 			INS.MotionAccel_n[2] = 0.0f; // z轴
 			stop_time++;
@@ -148,8 +168,11 @@ void INS_Task( void *argument )
 			INS.x_n = INS.x_n + INS.v_n * 0.001f;
 			INS.ins_flag = 1; // 四元数收敛
 			INS.Pitch = mahony.roll;
+			INS.Pitch = LowPass_Filter1p_Update(&ins_angle_lpf[0],INS.Pitch);
 			INS.Roll = mahony.pitch;
+			INS.Roll = LowPass_Filter1p_Update(&ins_angle_lpf[1],INS.Roll);
 			INS.Yaw = mahony.yaw;
+			INS.Yaw = LowPass_Filter1p_Update(&ins_angle_lpf[2],INS.Yaw);
 
 			// INS.YawTotalAngle=INS.YawTotalAngle+INS.Gyro[2]*0.001f;
 

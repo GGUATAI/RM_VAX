@@ -45,6 +45,7 @@ typedef struct
     float pos;
     float vel;
     float tor;
+	float last_tor;
     float Kp;
     float Kd;
     float Tmos;

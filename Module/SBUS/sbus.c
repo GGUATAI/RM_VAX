@@ -1,4 +1,5 @@
 #include "sbus.h"
+#include "bsp_usart.h"
 
 uint8_t remoter_buff[BUFF_REMOTER_SIZE];
 remoter_t remoter;

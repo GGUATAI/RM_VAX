@@ -89,14 +89,14 @@ float PID_Position(digital_PID_t *hpid, float val_now, float target_now)
             F_Integral_Limit(hpid);
         }
 
+		if (hpid->improve & PID_DERIVATIVE_ON_MEASUREMENT)
+		{
+			F_Derivative_On_Measurement(hpid); // 别用
+		}
+
         if (hpid->improve & PID_DERIVATIVE_FILTER)
         {
             F_Derivative_Filter(hpid);
-        }
-
-        if (hpid->improve & PID_DERIVATIVE_ON_MEASUREMENT)
-        {
-            F_Derivative_On_Measurement(hpid); // 别用
         }
         hpid->i_out += hpid->i_term;
 
@@ -175,7 +175,20 @@ float PID_Incrment(digital_PID_t *hpid, float val_now, float target_now)
     {
         hpid->p_out = hpid->Kp * (hpid->Err_now - hpid->Err_last);
         hpid->i_out = hpid->Ki * (hpid->Err_now);
-        hpid->d_out = hpid->Kd * (hpid->Err_now - 2 * hpid->Err_last + hpid->Err_pre);
+
+		if(hpid->improve & PID_DERIVATIVE_ON_MEASUREMENT)
+		{
+			F_Derivative_On_Measurement(hpid);
+		}
+		else
+		{
+			hpid->d_out = hpid->Kd * ( hpid->Err_now - 2 * hpid->Err_last + hpid->Err_pre );
+		}
+
+		if(hpid->improve & PID_DERIVATIVE_FILTER)
+		{
+			F_Derivative_Filter(hpid);
+		}
 
         hpid->Output += hpid->p_out + hpid->i_out + hpid->d_out;
 
@@ -318,18 +331,19 @@ static void F_Integral_Limit(digital_PID_t *hpid)
 // 只能一个用，测试用，无实际作用
 static void F_Derivative_On_Measurement(digital_PID_t *hpid)
 {
-    float d1, d2, d3, temp;
-    static float delta_measure_error, last_delta_measure_error = 0.0f;
-    temp = hpid->derivative_gama * hpid->Kd + hpid->Kp;
-    d3 = hpid->Kd / temp;
-    d2 = (hpid->Kd + hpid->Kp) / temp;
-    d1 = hpid->derivative_gama * d3;
-
-    last_delta_measure_error = delta_measure_error;
-    delta_measure_error = hpid->measure - hpid->last_measure;
-
-    hpid->d_out_last = hpid->d_out;
-    hpid->d_out = d1 * hpid->d_out_last + d2 * delta_measure_error + d3 * last_delta_measure_error;
+	hpid->d_out = hpid->Kd * (hpid->last_measure - hpid->measure);
+//    float d1, d2, d3, temp;
+//    static float delta_measure_error, last_delta_measure_error = 0.0f;
+//    temp = hpid->derivative_gama * hpid->Kd + hpid->Kp;
+//    d3 = hpid->Kd / temp;
+//    d2 = (hpid->Kd + hpid->Kp) / temp;
+//    d1 = hpid->derivative_gama * d3;
+//
+//    last_delta_measure_error = delta_measure_error;
+//    delta_measure_error = hpid->measure - hpid->last_measure;
+//
+//    hpid->d_out_last = hpid->d_out;
+//    hpid->d_out = d1 * hpid->d_out_last + d2 * delta_measure_error + d3 * last_delta_measure_error;
 }
 
 // 微分滤波(采集微分时,滤除高频噪声)

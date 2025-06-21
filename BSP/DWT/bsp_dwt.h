@@ -13,7 +13,6 @@
 #ifndef _BSP_DWT_H
 #define _BSP_DWT_H
 
-#include <stdint.h>
 #include "stm32h7xx_hal.h"
 #include "main.h"
 #include "cmsis_os.h"

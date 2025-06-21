@@ -1,5 +1,6 @@
 #include "main.h"
 #include "cmsis_os.h"
+#include "stm32h7xx_hal_gpio.h"
 #include "gpio.h"
 
 #define GPIO_MX_DEVICE_NUM 10

@@ -340,7 +340,7 @@
               <MiscControls></MiscControls>
               <Define>USE_HAL_DRIVER,STM32H723xx</Define>
               <Undefine></Undefine>
-              <IncludePath>../Core/Inc;../USB_DEVICE/App;../USB_DEVICE/Target;../Drivers/STM32H7xx_HAL_Driver/Inc;../Drivers/STM32H7xx_HAL_Driver/Inc/Legacy;../Middlewares/Third_Party/FreeRTOS/Source/include;../Middlewares/Third_Party/FreeRTOS/Source/CMSIS_RTOS_V2;../Middlewares/Third_Party/FreeRTOS/Source/portable/RVDS/ARM_CM4F;../Middlewares/ST/STM32_USB_Device_Library/Core/Inc;../Middlewares/ST/STM32_USB_Device_Library/Class/CDC/Inc;../Drivers/CMSIS/Device/ST/STM32H7xx/Include;../Drivers/CMSIS/Include;../Middlewares/ST/ARM/DSP/Inc;../Module/Motor/DM_Motor;../Module/IMU/BMI088;../BSP/CAN;../BSP/DWT;../BSP/PWM;../BSP/USART;../Algorithm/CRC;../Algorithm/EKF;../Algorithm/Filter;../Algorithm/Kalman;../Algorithm/Mahony;../Algorithm/PID;../Algorithm/VMC;../APP;../Module/VOFA;../Middlewares/ST/ARM/DSP/Lib;../Module/SBUS;../Module/WS2812;../BSP/SPI;../BSP/GPIO;../Algorithm/Basic_Function;../Algorithm/Controller;../Algorithm/Filter/LPF</IncludePath>
+              <IncludePath>../Core/Inc;../USB_DEVICE/App;../USB_DEVICE/Target;../Drivers/STM32H7xx_HAL_Driver/Inc;../Drivers/STM32H7xx_HAL_Driver/Inc/Legacy;../Middlewares/Third_Party/FreeRTOS/Source/include;../Middlewares/Third_Party/FreeRTOS/Source/CMSIS_RTOS_V2;../Middlewares/Third_Party/FreeRTOS/Source/portable/RVDS/ARM_CM4F;../Middlewares/ST/STM32_USB_Device_Library/Core/Inc;../Middlewares/ST/STM32_USB_Device_Library/Class/CDC/Inc;../Drivers/CMSIS/Device/ST/STM32H7xx/Include;../Drivers/CMSIS/Include;../Middlewares/ST/ARM/DSP/Inc;../Module/Motor/DM_Motor;../Module/IMU/BMI088;../BSP/CAN;../BSP/DWT;../BSP/PWM;../BSP/USART;../Algorithm/CRC;../Algorithm/EKF;../Algorithm/Filter;../Algorithm/Kalman;../Algorithm/Filter/Mahony;../Algorithm/PID;../Algorithm/VMC;../APP;../Module/VOFA;../Middlewares/ST/ARM/DSP/Lib;../Module/SBUS;../Module/WS2812;../BSP/SPI;../BSP/GPIO;../Algorithm/Basic_Function;../Algorithm/Controller;../Algorithm/Filter/LPF;../Module/GPS</IncludePath>
             </VariousControls>
           </Cads>
           <Aads>
@@ -844,6 +844,16 @@
               <FileType>5</FileType>
               <FilePath>..\Module\WS2812\ws2812.h</FilePath>
             </File>
+            <File>
+              <FileName>GPRMC.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\Module\GPS\GPRMC.c</FilePath>
+            </File>
+            <File>
+              <FileName>GPRMC.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>..\Module\GPS\GPRMC.h</FilePath>
+            </File>
           </Files>
         </Group>
         <Group>
@@ -888,16 +898,6 @@
               <FileName>kalman_filter.h</FileName>
               <FileType>5</FileType>
               <FilePath>..\Algorithm\Kalman\kalman_filter.h</FilePath>
-            </File>
-            <File>
-              <FileName>mahony_filter.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\Algorithm\Mahony\mahony_filter.c</FilePath>
-            </File>
-            <File>
-              <FileName>mahony_filter.h</FileName>
-              <FileType>5</FileType>
-              <FilePath>..\Algorithm\Mahony\mahony_filter.h</FilePath>
             </File>
             <File>
               <FileName>pid.c</FileName>
@@ -958,6 +958,16 @@
               <FileName>digital_pid.h</FileName>
               <FileType>5</FileType>
               <FilePath>..\Algorithm\PID\digital_pid.h</FilePath>
+            </File>
+            <File>
+              <FileName>mahony_filter.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\Algorithm\Filter\Mahony\mahony_filter.c</FilePath>
+            </File>
+            <File>
+              <FileName>mahony_filter.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>..\Algorithm\Filter\Mahony\mahony_filter.h</FilePath>
             </File>
           </Files>
         </Group>

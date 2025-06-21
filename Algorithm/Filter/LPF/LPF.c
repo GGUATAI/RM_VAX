@@ -22,7 +22,7 @@
  * @param Frame_Period: 采样周期.
  * @retval 无.
  */
-void LowPassFilter1p_Init(lowpass_filter1p_info_t *LPF, float Alpha)
+void LowPass_Filter1p_Init(lowpass_filter1p_info_t *LPF, float Alpha)
 {
     LPF->Alpha = Alpha;
     LPF->Input = 0;
@@ -35,9 +35,9 @@ void LowPassFilter1p_Init(lowpass_filter1p_info_t *LPF, float Alpha)
  * @param Input: 当前输入.
  * @retval 滤波后的值.
  */
-float LowPassFilter1p_Update(lowpass_filter1p_info_t *LPF, float Input)
+float LowPass_Filter1p_Update(lowpass_filter1p_info_t *LPF, float Input)
 {
-    if (Input < 1000 && Input > -1000)
+    if (Input < 65535 && Input > -65535)
     {
 
         LPF->Input = Input;
@@ -64,7 +64,7 @@ float LowPassFilter1p_Update(lowpass_filter1p_info_t *LPF, float Input)
  * @param Alpha[3]: 滤波器系数[3].
  * @retval 无.
  */
-void LowPassFilter2p_Init(lowpass_filter2p_info_t *LPF, float Alpha[3])
+void LowPass_Filter2p_Init(lowpass_filter2p_info_t *LPF, float Alpha[3])
 {
     memcpy(LPF->Alpha, Alpha, sizeof(LPF->Alpha));
     LPF->Input = 0;
@@ -76,7 +76,7 @@ void LowPassFilter2p_Init(lowpass_filter2p_info_t *LPF, float Alpha[3])
  * @param Input: 当前输入.
  * @retval 滤波后的值.
  */
-float LowPassFilter2p_Update(lowpass_filter2p_info_t *LPF, float Input)
+float LowPass_Filter2p_Update(lowpass_filter2p_info_t *LPF, float Input)
 {
     if (Input < 1000 && Input > -1000)
     {

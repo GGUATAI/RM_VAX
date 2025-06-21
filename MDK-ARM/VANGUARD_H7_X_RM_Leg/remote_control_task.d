@@ -46,6 +46,7 @@ vanguard_h7_x_rm_leg\remote_control_task.o: ../Drivers/STM32H7xx_HAL_Driver/Inc/
 vanguard_h7_x_rm_leg\remote_control_task.o: D:\Keil_v5\ARM\ARMCOMPLIER506\Bin\..\include\stdbool.h
 vanguard_h7_x_rm_leg\remote_control_task.o: D:\Keil_v5\ARM\ARMCOMPLIER506\Bin\..\include\stdlib.h
 vanguard_h7_x_rm_leg\remote_control_task.o: D:\Keil_v5\ARM\ARMCOMPLIER506\Bin\..\include\string.h
+vanguard_h7_x_rm_leg\remote_control_task.o: D:\Keil_v5\ARM\ARMCOMPLIER506\Bin\..\include\stdio.h
 vanguard_h7_x_rm_leg\remote_control_task.o: ../Core/Inc/../../APP/Frame_Config.h
 vanguard_h7_x_rm_leg\remote_control_task.o: ../Middlewares/ST/ARM/DSP/Inc/arm_math.h
 vanguard_h7_x_rm_leg\remote_control_task.o: D:\Keil_v5\ARM\ARMCOMPLIER506\Bin\..\include\float.h
@@ -69,7 +70,6 @@ vanguard_h7_x_rm_leg\remote_control_task.o: ../Module/VOFA/vofa.h
 vanguard_h7_x_rm_leg\remote_control_task.o: ../Core/Inc/gpio.h
 vanguard_h7_x_rm_leg\remote_control_task.o: ../Core/Inc/dma.h
 vanguard_h7_x_rm_leg\remote_control_task.o: ../Module/SBUS/sbus.h
-vanguard_h7_x_rm_leg\remote_control_task.o: ../BSP/USART/bsp_usart.h
 vanguard_h7_x_rm_leg\remote_control_task.o: ../Core/Inc/usart.h
 vanguard_h7_x_rm_leg\remote_control_task.o: ..\APP\Chassis_Leg_Task.h
 vanguard_h7_x_rm_leg\remote_control_task.o: ../Module/Motor/DM_Motor/dm_motor.h

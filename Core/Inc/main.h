@@ -35,6 +35,7 @@ extern "C" {
 #include <stdbool.h>
 #include <stdlib.h>
 #include <string.h>
+#include <stdio.h>
 #include <math.h>
 #include "../../APP/Frame_Config.h"
 #include "arm_math.h"

@@ -46,6 +46,7 @@ vanguard_h7_x_rm_leg\sbus.o: ../Drivers/STM32H7xx_HAL_Driver/Inc/stm32h7xx_hal_p
 vanguard_h7_x_rm_leg\sbus.o: D:\Keil_v5\ARM\ARMCOMPLIER506\Bin\..\include\stdbool.h
 vanguard_h7_x_rm_leg\sbus.o: D:\Keil_v5\ARM\ARMCOMPLIER506\Bin\..\include\stdlib.h
 vanguard_h7_x_rm_leg\sbus.o: D:\Keil_v5\ARM\ARMCOMPLIER506\Bin\..\include\string.h
+vanguard_h7_x_rm_leg\sbus.o: D:\Keil_v5\ARM\ARMCOMPLIER506\Bin\..\include\stdio.h
 vanguard_h7_x_rm_leg\sbus.o: ../Core/Inc/../../APP/Frame_Config.h
 vanguard_h7_x_rm_leg\sbus.o: ../Middlewares/ST/ARM/DSP/Inc/arm_math.h
 vanguard_h7_x_rm_leg\sbus.o: D:\Keil_v5\ARM\ARMCOMPLIER506\Bin\..\include\float.h
@@ -68,5 +69,5 @@ vanguard_h7_x_rm_leg\sbus.o: ../BSP/DWT/bsp_dwt.h
 vanguard_h7_x_rm_leg\sbus.o: ../Module/VOFA/vofa.h
 vanguard_h7_x_rm_leg\sbus.o: ../Core/Inc/gpio.h
 vanguard_h7_x_rm_leg\sbus.o: ../Core/Inc/dma.h
-vanguard_h7_x_rm_leg\sbus.o: ../BSP/USART/bsp_usart.h
 vanguard_h7_x_rm_leg\sbus.o: ../Core/Inc/usart.h
+vanguard_h7_x_rm_leg\sbus.o: ../BSP/USART/bsp_usart.h

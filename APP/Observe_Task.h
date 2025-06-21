@@ -4,9 +4,6 @@
 #include "main.h"
 #include "cmsis_os.h"
 
-#include "VMC_Calc.h"
-#include "Kalman_filter.h"
-
 extern uint8_t observe_flag;
 
 extern void Observe_Init(void);

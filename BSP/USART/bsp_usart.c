@@ -91,10 +91,16 @@ void USART_Send(usart_t *_instance,
 			HAL_UART_Transmit(_instance->usart_handle, send_buf, send_size, 100);
 			break;
 		case USART_TRANSFER_IT:
-			HAL_UART_Transmit_IT(_instance->usart_handle, send_buf, send_size);
+			if(USART_Is_Ready(_instance))
+			{
+				HAL_UART_Transmit_IT(_instance->usart_handle, send_buf, send_size);
+			}
 			break;
 		case USART_TRANSFER_DMA:
-			HAL_UART_Transmit_DMA(_instance->usart_handle, send_buf, send_size);
+			if(USART_Is_Ready(_instance))
+			{
+				HAL_UART_Transmit_DMA(_instance->usart_handle, send_buf, send_size);
+			}
 			break;
 //		default:
 //			while (1)
@@ -112,7 +118,7 @@ void USART_Send(usart_t *_instance,
 /* 串口发送时,gstate会被设为BUSY_TX */
 uint8_t USART_Is_Ready(usart_t *_instance)
 {
-	if (_instance->usart_handle->gState | HAL_UART_STATE_BUSY_TX)
+	if (_instance->usart_handle->gState == HAL_UART_STATE_BUSY_TX)
 	{
 		return 0;
 	}

@@ -3,112 +3,140 @@
 uint8_t right_off_ground_flag = 0;
 uint8_t left_off_ground_flag = 0;
 
-const float MG = 14.28f;// 质量*重力加速度*高度
-float roll_f0_forward = -0.75f;
+const uint8_t ps_flag = 0;
 
-float offset_pitch_set = 0.06f;
-float offset_x_filter = -2.00f;
-float offset_v_set = 0.120f;
+const float MG = 14.43f;// 质量*重力加速度*高度
+float roll_f0_forward = 0.0f;
+
+float offset_pitch_set = -0.06f;
+float offset_theta_set = 0.0f;
+float offset_v_set = 0.0f;
+float offset_x_filter = 0.5f;
 
 float Poly_Coefficient_Speed[12][4] = {
 	
-{-328.0101,387.5163,-195.1359,-3.2582},
-{-1.1070,3.4391,-13.4092,0.2934},
-{-12.2038,12.6966,-4.6883,-0.5846},
-{-48.0818,50.2272,-19.0303,-2.3797},
-{-93.7628,116.4119,-57.0245,13.6856},
-{-8.7012,11.3646,-5.9567,1.6599},
-{130.6002,-103.3510,13.0559,11.9668},
-{17.0996,-17.8365,6.3029,0.4282},
-{-13.2838,16.2861,-7.8027,1.7631},
-{-53.4524,65.3488,-31.2395,7.0938},
-{177.2970,-185.3057,69.0637,6.6546},
-{20.6003,-21.8691,8.3697,0.4321}
+{-201.4532,253.7486,-140.9255,0.1224},
+{4.6417,-2.7518,-9.3417,0.3022},
+{-34.4840,37.6960,-14.9411,-0.2637},
+{-54.0011,59.6126,-24.7513,-0.4970},
+{-22.1627,40.1278,-27.7903,9.2411},
+{-2.0437,5.0834,-4.2171,1.6894},
+{229.5085,-209.5229,51.3689,9.0693},
+{22.7869,-25.3141,10.0099,0.2495},
+{-13.9107,23.7908,-15.7232,4.8805},
+{-21.8553,37.3141,-24.7803,7.9257},
+{168.1183,-184.4427,73.6655,0.3219},
+{29.4190,-32.7661,13.4186,-0.3060}
+	
+//{-205.2145,254.9769,-143.7492,-1.0680},
+//{3.9353,-2.5600,-10.6433,0.2577},
+//{-30.3472,32.7514,-12.7706,-0.8291},
+//{-51.7666,56.5124,-23.3142,-1.5576},
+//{-42.4655,60.7958,-35.1480,10.2959},
+//{-5.8128,8.9622,-5.6193,1.9050},
+//{162.7712,-147.6195,35.3632,8.0901},
+//{18.0406,-19.9859,7.9830,0.2995},
+//{-18.9462,26.7268,-15.1171,4.1834},
+//{-33.0322,46.3861,-26.2458,7.4481},
+//{139.5574,-151.0851,59.3405,2.7558},
+//{24.9025,-27.3194,10.9809,0.1325}
 
 };
 
 float Poly_Coefficient_Position[12][4] = {
 
-{-333.5526,392.3060,-208.4730,-2.9882},
-{-0.6832,1.0135,-15.8599,0.3691},
-{-96.2153,99.1720,-36.0979,-4.6801},
-{-73.7459,77.4364,-31.8566,-3.8835},
-{-135.4099,164.5452,-78.1525,17.8723},
-{-10.5871,13.6609,-7.0274,1.9369},
-{133.0067,-105.3362,13.6453,12.2323},
-{19.9475,-20.6067,7.2021,0.5390},
-{-113.3571,136.1625,-63.4090,13.6812},
-{-87.9016,105.4369,-49.2619,11.0095},
-{234.1354,-242.5060,89.1033,9.4299},
-{24.4997,-25.8426,9.7980,0.4786}
+		{ -333.5526, 392.3060,  -208.4730, -2.9882 },
+		{ -0.6832,   1.0135,    -15.8599,  0.3691 },
+		{ -96.2153,  99.1720,   -36.0979,  -4.6801 },
+		{ -73.7459,  77.4364,   -31.8566,  -3.8835 },
+		{ -135.4099, 164.5452,  -78.1525,  17.8723 },
+		{ -10.5871,  13.6609,   -7.0274,   1.9369 },
+		{ 133.0067,  -105.3362, 13.6453,   12.2323 },
+		{ 19.9475,   -20.6067,  7.2021,    0.5390 },
+		{ -113.3571, 136.1625,  -63.4090,  13.6812 },
+		{ -87.9016,  105.4369,  -49.2619,  11.0095 },
+		{ 234.1354,  -242.5060, 89.1033,   9.4299 },
+		{ 24.4997,   -25.8426,  9.7980,    0.4786 }
 
 };
 
 vmc_leg_t chassis_right_leg;
 vmc_leg_t chassis_left_leg;
 chassis_leg_t chassis_move;
+
 digital_PID_t leg_l_length_pid; // 左腿的腿长pd
 digital_PID_t leg_r_length_pid; // 右腿的腿长pd
+
 digital_PID_t leg_roll_position_pid; // 横滚角补偿pd
 digital_PID_t leg_roll_speed_pid; // 横滚角补偿pd
-pid_t leg_Tp_pid;   // 防劈叉补偿pd
-pid_t leg_turn_pid; // 转向pd
+
+digital_PID_t leg_Tp_pid;   // 防劈叉补偿pd
+digital_PID_t leg_turn_pid; // 转向pd
 
 float leg_init_set = 0.162f;
-float leg_max_set = 0.303f;
+float leg_max_set = 0.333f;
 float leg_min_set = 0.139f;
 
 // 保持腿长
 float leg_length_pid_kp = 100.0f;
 float leg_length_pid_ki = 0.0f; // 不积分
-float leg_length_pid_kd = 12.0f;
-float leg_length_pid_max_out = 16.0f; // 90牛
-
-// 防劈腿
-const static float leg_Tp_pid_kp = 48.0f;
-const static float leg_Tp_pid_ki = 0.0f; // 不用积分项
-const static float leg_Tp_pid_kd = 2.4f;
-const static float leg_Tp_pid_max_out = 5.0f;
-const static float leg_Tp_pid_max_iout = 0.0f;
-
-// 转向环yaw
-const static float leg_turn_pid_kp = 20.0f;
-const static float leg_turn_pid_ki = 0.0f; // 不用积分项
-const static float leg_turn_pid_kd = 1.2f;
-const static float leg_turn_pid_max_out = 4.2f; // 轮毂电机的额定扭矩
-const static float leg_turn_pid_max_iout = 0.0f;
+float leg_length_pid_kd = 18.0f;
+float leg_length_pid_max_out = 12.0f; // 90牛
 
 void Leg_Pensation_Init( pid_t *Tp, pid_t *turn )
 { // 补偿pid初始化：横滚角补偿、防劈叉补偿、偏航角补偿
-	const static float tp_pid[3] = { leg_Tp_pid_kp, leg_Tp_pid_ki, leg_Tp_pid_kd };
-	const static float turn_pid[3] = { leg_turn_pid_kp, leg_turn_pid_ki, leg_turn_pid_kd };
-
-	PID_init( Tp, PID_POSITION, tp_pid, leg_Tp_pid_max_out, leg_Tp_pid_max_iout );
-	PID_init( turn, PID_POSITION, turn_pid, leg_turn_pid_max_out, leg_turn_pid_max_iout );
 
 	// 保持机体水平
-	const static float leg_roll_position_kp = 120.0f;
-	const static float leg_roll_position_ki = 0.0f; // 不用积分项
-	const static float leg_roll_position_kd = 8.0f;
-	const static float leg_roll_position_max_out = 80.0f;
+	float leg_roll_position_kp = 100.0f;
+	float leg_roll_position_ki = 0.0f; // 不用积分项
+	float leg_roll_position_kd = 5.0f;
+	float leg_roll_position_max_out = 12.0f;
 
 	// 保持机体水平
-	const static float leg_roll_speed_kp = 1.0f;
-	const static float leg_roll_speed_ki = 0.005f; // 不用积分项
-	const static float leg_roll_speed_kd = 0.0f;
-	const static float leg_roll_speed_max_out = 5.0f;
+	float leg_roll_speed_kp = 1.0f;
+	float leg_roll_speed_ki = 0.005f; // 不用积分项
+	float leg_roll_speed_kd = 0.0f;
+	float leg_roll_speed_max_out = 5.0f;
 
 	leg_roll_position_pid.Kp = leg_roll_position_kp;
 	leg_roll_position_pid.Ki = leg_roll_position_ki;
 	leg_roll_position_pid.Kd = leg_roll_position_kd;
 	leg_roll_position_pid.Output_Max = leg_roll_position_max_out;
+	leg_roll_position_pid.dead_band = 0.001f;
 	leg_roll_position_pid.improve = PID_IMPROVE_NONE_MOTION;
 
-	leg_roll_speed_pid.Kp =leg_roll_speed_kp;
-	leg_roll_speed_pid.Ki =leg_roll_speed_ki;
-	leg_roll_speed_pid.Kd =leg_roll_speed_kd;
-	leg_roll_speed_pid.Output_Max =leg_roll_speed_max_out;
+	leg_roll_speed_pid.Kp = leg_roll_speed_kp;
+	leg_roll_speed_pid.Ki = leg_roll_speed_ki;
+	leg_roll_speed_pid.Kd = leg_roll_speed_kd;
+	leg_roll_speed_pid.Output_Max = leg_roll_speed_max_out;
 	leg_roll_speed_pid.improve = PID_IMPROVE_NONE_MOTION;
+
+	// 防劈腿
+	float leg_Tp_pid_kp = 0.0f;
+	float leg_Tp_pid_ki = 0.0f; // 不用积分项
+	float leg_Tp_pid_kd = 0.0f;
+	float leg_Tp_pid_max_out = 0.0f;
+
+	leg_Tp_pid.Kp = leg_Tp_pid_kp;
+	leg_Tp_pid.Ki = leg_Tp_pid_ki;
+	leg_Tp_pid.Kd = leg_Tp_pid_kd;
+	leg_Tp_pid.Output_Max = leg_Tp_pid_max_out;
+	leg_Tp_pid.dead_band = 0.001f;
+	leg_Tp_pid.improve = PID_IMPROVE_NONE_MOTION;
+
+// 转向环yaw
+	float leg_turn_pid_kp = 15.0f;
+	float leg_turn_pid_ki = 0.0f; // 不用积分项
+	float leg_turn_pid_kd = 1.0f;
+	float leg_turn_pid_max_out = 4.2f; // 轮毂电机的额定扭矩
+
+	leg_turn_pid.Kp = leg_turn_pid_kp;
+	leg_turn_pid.Ki = leg_turn_pid_ki;
+	leg_turn_pid.Kd = leg_turn_pid_kd;
+	leg_turn_pid.Output_Max = leg_turn_pid_max_out;
+	leg_turn_pid.dead_band = 0.001f;
+	leg_turn_pid.improve = PID_IMPROVE_NONE_MOTION;
+
 }
 
 void Leg_Saturate( float *in, float min, float max )
@@ -125,7 +153,7 @@ void Leg_Saturate( float *in, float min, float max )
 
 void Chassis_Roll_Force_Calc( float roll_target, float roll_value )
 {
-;
+	;
 }
 
 //{-316.7252,383.2687,-202.0971,-1.7453},
@@ -140,7 +168,7 @@ void Chassis_Roll_Force_Calc( float roll_target, float roll_value )
 //{-47.2340,62.5341,-33.1101,8.6401},
 //{105.5088,-113.0716,43.8539,1.8506},
 //{16.6085,-18.0150,7.1389,0.1005}
-	
+
 //{-320.4402,388.4106,-209.3709,-2.0873},
 //{2.1228,-0.0285,-15.5652,0.3910},
 //{-20.4726,21.6563,-8.2108,-0.7589},

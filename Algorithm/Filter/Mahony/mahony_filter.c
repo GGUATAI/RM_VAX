@@ -7,10 +7,8 @@
 B站账号：华南小虎队
 ***************************************/
 
-struct MAHONY_FILTER_t mahony_filter;
-
 /*计算旋转矩阵*/ // 大地坐标系 R 转换到机体坐标系 b 的坐标转换矩阵
-void RotationMatrix_update(struct MAHONY_FILTER_t *mahony_filter)
+void RotationMatrix_Update(mahony_filter_t *mahony_filter)
 {
     float q1q1 = mahony_filter->q1 * mahony_filter->q1;
     float q2q2 = mahony_filter->q2 * mahony_filter->q2;
@@ -37,14 +35,14 @@ void RotationMatrix_update(struct MAHONY_FILTER_t *mahony_filter)
 }
 
 // 将陀螺仪和加速度计的输入值赋予滤波器结构体
-void mahony_input(struct MAHONY_FILTER_t *mahony_filter, Axis3f gyro, Axis3f acc)
+void Mahony_Input(struct MAHONY_FILTER_t *mahony_filter, Axis3f gyro, Axis3f acc)
 {
     mahony_filter->gyro = gyro;
     mahony_filter->acc = acc;
 }
 
 // 使用Mahony算法更新滤波器状态
-void mahony_update(struct MAHONY_FILTER_t *mahony_filter)
+void Mahony_Update(struct MAHONY_FILTER_t *mahony_filter)
 {
     float normalise;
     float ex, ey, ez;
@@ -99,11 +97,11 @@ void mahony_update(struct MAHONY_FILTER_t *mahony_filter)
     mahony_filter->q3 = mahony_filter->q3 / normalise;
 
     /*计算旋转矩阵*/
-    mahony_filter->RotationMatrix_update(mahony_filter);
+    mahony_filter->RotationMatrix_Update(mahony_filter);
 }
 
 // 从旋转矩阵中提取姿态角
-void mahony_output(struct MAHONY_FILTER_t *mahony_filter)
+void Mahony_Output(mahony_filter_t *mahony_filter)
 {
     /*计算roll pitch yaw 欧拉角*/
     mahony_filter->pitch = -asinf(mahony_filter->rMat[2][0]);
@@ -112,14 +110,14 @@ void mahony_output(struct MAHONY_FILTER_t *mahony_filter)
 }
 
 // 初始化Mahony滤波器的参数和函数指针
-void mahony_init(struct MAHONY_FILTER_t *mahony_filter, float Kp, float Ki, float dt)
+void Mahony_Init(mahony_filter_t *mahony_filter, float Kp, float Ki, float dt)
 {
     mahony_filter->Kp = Kp;
     mahony_filter->Ki = Ki;
     mahony_filter->dt = dt;
     mahony_filter->q0 = 1;
-    mahony_filter->mahony_input = mahony_input;
-    mahony_filter->mahony_update = mahony_update;
-    mahony_filter->mahony_output = mahony_output;
-    mahony_filter->RotationMatrix_update = RotationMatrix_update;
+    mahony_filter->Mahony_Input = Mahony_Input;
+    mahony_filter->Mahony_Update = Mahony_Update;
+    mahony_filter->Mahony_Output = Mahony_Output;
+    mahony_filter->RotationMatrix_Update = RotationMatrix_Update;
 }

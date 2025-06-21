@@ -45,6 +45,7 @@ vanguard_h7_x_rm_leg\main.o: ../Drivers/STM32H7xx_HAL_Driver/Inc/stm32h7xx_hal_p
 vanguard_h7_x_rm_leg\main.o: D:\Keil_v5\ARM\ARMCOMPLIER506\Bin\..\include\stdbool.h
 vanguard_h7_x_rm_leg\main.o: D:\Keil_v5\ARM\ARMCOMPLIER506\Bin\..\include\stdlib.h
 vanguard_h7_x_rm_leg\main.o: D:\Keil_v5\ARM\ARMCOMPLIER506\Bin\..\include\string.h
+vanguard_h7_x_rm_leg\main.o: D:\Keil_v5\ARM\ARMCOMPLIER506\Bin\..\include\stdio.h
 vanguard_h7_x_rm_leg\main.o: ../Core/Inc/../../APP/Frame_Config.h
 vanguard_h7_x_rm_leg\main.o: ../Middlewares/ST/ARM/DSP/Inc/arm_math.h
 vanguard_h7_x_rm_leg\main.o: D:\Keil_v5\ARM\ARMCOMPLIER506\Bin\..\include\float.h
@@ -75,5 +76,4 @@ vanguard_h7_x_rm_leg\main.o: ../Core/Inc/usart.h
 vanguard_h7_x_rm_leg\main.o: ../USB_DEVICE/App/usb_device.h
 vanguard_h7_x_rm_leg\main.o: ../Middlewares/ST/STM32_USB_Device_Library/Core/Inc/usbd_def.h
 vanguard_h7_x_rm_leg\main.o: ../USB_DEVICE/Target/usbd_conf.h
-vanguard_h7_x_rm_leg\main.o: D:\Keil_v5\ARM\ARMCOMPLIER506\Bin\..\include\stdio.h
 vanguard_h7_x_rm_leg\main.o: ../APP/Robot_Init_Config.h

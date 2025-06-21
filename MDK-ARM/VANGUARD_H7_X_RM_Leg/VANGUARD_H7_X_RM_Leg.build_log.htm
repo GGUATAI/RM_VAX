@@ -22,12 +22,21 @@ Dialog DLL:      TCM.DLL V1.56.4.0
  
 <h2>Project:</h2>
 D:\2025_RM_Leg_X\VAX_GUATAI\MDK-ARM\VANGUARD_H7_X_RM_Leg.uvprojx
-Project File Date:  05/23/2025
+Project File Date:  06/09/2025
 
 <h2>Output:</h2>
 *** Using Compiler 'V5.06 update 7 (build 960)', folder: 'D:\Keil_v5\ARM\ARMCOMPLIER506\Bin'
 Build target 'VANGUARD_H7_X_RM_Leg'
-"VANGUARD_H7_X_RM_Leg\VANGUARD_H7_X_RM_Leg.axf" - 0 Error(s), 0 Warning(s).
+compiling Chassis_R_Task.c...
+..\APP\Chassis_R_Task.c(120): warning:  #188-D: enumerated type mixed with another type
+        leg_r_length_pid.improve = PID_DERIVATIVE_ON_MEASUREMENT | PID_DERIVATIVE_FILTER;//PID_RAMP_TARGET | PID_OUTPUT_FILTER;
+..\APP\Chassis_R_Task.c(37): warning:  #550-D: variable "right_F_0_ramp"  was set but never used
+  static ramp_function_source_t *right_F_0_ramp;
+..\APP\Chassis_R_Task.c: 2 warnings, 0 errors
+linking...
+Program Size: Code=104196 RO-data=4224 RW-data=1892 ZI-data=36996  
+FromELF: creating hex file...
+"VANGUARD_H7_X_RM_Leg\VANGUARD_H7_X_RM_Leg.axf" - 0 Error(s), 2 Warning(s).
 
 <h2>Software Packages used:</h2>
 
@@ -50,7 +59,7 @@ Package Vendor: Keil
 
    * Component: ARM::CMSIS:CORE@5.6.0
       Include file:  CMSIS/Core/Include/tz_context.h
-Build Time Elapsed:  00:00:01
+Build Time Elapsed:  00:00:07
 </pre>
 </body>
 </html>

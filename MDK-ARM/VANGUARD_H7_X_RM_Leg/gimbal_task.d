@@ -46,6 +46,7 @@ vanguard_h7_x_rm_leg\gimbal_task.o: ../Drivers/STM32H7xx_HAL_Driver/Inc/stm32h7x
 vanguard_h7_x_rm_leg\gimbal_task.o: D:\Keil_v5\ARM\ARMCOMPLIER506\Bin\..\include\stdbool.h
 vanguard_h7_x_rm_leg\gimbal_task.o: D:\Keil_v5\ARM\ARMCOMPLIER506\Bin\..\include\stdlib.h
 vanguard_h7_x_rm_leg\gimbal_task.o: D:\Keil_v5\ARM\ARMCOMPLIER506\Bin\..\include\string.h
+vanguard_h7_x_rm_leg\gimbal_task.o: D:\Keil_v5\ARM\ARMCOMPLIER506\Bin\..\include\stdio.h
 vanguard_h7_x_rm_leg\gimbal_task.o: ../Core/Inc/../../APP/Frame_Config.h
 vanguard_h7_x_rm_leg\gimbal_task.o: ../Middlewares/ST/ARM/DSP/Inc/arm_math.h
 vanguard_h7_x_rm_leg\gimbal_task.o: D:\Keil_v5\ARM\ARMCOMPLIER506\Bin\..\include\float.h
@@ -80,12 +81,14 @@ vanguard_h7_x_rm_leg\gimbal_task.o: ../Algorithm/EKF/QuaternionEKF.h
 vanguard_h7_x_rm_leg\gimbal_task.o: ../Algorithm/Kalman/kalman_filter.h
 vanguard_h7_x_rm_leg\gimbal_task.o: ../Algorithm/Filter/filter.h
 vanguard_h7_x_rm_leg\gimbal_task.o: ../Algorithm/PID/digital_pid.h
+vanguard_h7_x_rm_leg\gimbal_task.o: ../Module/GPS/GPRMC.h
+vanguard_h7_x_rm_leg\gimbal_task.o: ../Core/Inc/usart.h
 vanguard_h7_x_rm_leg\gimbal_task.o: ../USB_DEVICE/App/usbd_cdc_if.h
 vanguard_h7_x_rm_leg\gimbal_task.o: ../Middlewares/ST/STM32_USB_Device_Library/Class/CDC/Inc/usbd_cdc.h
 vanguard_h7_x_rm_leg\gimbal_task.o: ../Middlewares/ST/STM32_USB_Device_Library/Core/Inc/usbd_ioreq.h
 vanguard_h7_x_rm_leg\gimbal_task.o: ../Middlewares/ST/STM32_USB_Device_Library/Core/Inc/usbd_def.h
 vanguard_h7_x_rm_leg\gimbal_task.o: ../USB_DEVICE/Target/usbd_conf.h
-vanguard_h7_x_rm_leg\gimbal_task.o: D:\Keil_v5\ARM\ARMCOMPLIER506\Bin\..\include\stdio.h
 vanguard_h7_x_rm_leg\gimbal_task.o: ../Middlewares/ST/STM32_USB_Device_Library/Core/Inc/usbd_core.h
 vanguard_h7_x_rm_leg\gimbal_task.o: ../Middlewares/ST/STM32_USB_Device_Library/Core/Inc/usbd_ioreq.h
 vanguard_h7_x_rm_leg\gimbal_task.o: ../Middlewares/ST/STM32_USB_Device_Library/Core/Inc/usbd_ctlreq.h
+vanguard_h7_x_rm_leg\gimbal_task.o: ../Core/Inc/tim.h

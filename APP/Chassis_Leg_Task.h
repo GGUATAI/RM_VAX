@@ -42,6 +42,7 @@ typedef struct
     uint8_t start_flag;          // 启动标志
     uint8_t body_offground_flag; // 车体离地标志
     uint8_t leg_length_change_flag;     // 腿长改变标志
+	uint8_t leg_control_flag;
 
     uint8_t jump_flag;  // 跳跃标志
     uint8_t jump_flag2; // 跳跃标志
@@ -56,6 +57,7 @@ typedef struct
 extern float Poly_Coefficient_Speed[12][4];
 extern float Poly_Coefficient_Position[12][4];
 
+extern float offset_theta_set;
 extern float offset_pitch_set;
 extern float offset_x_filter;
 extern float offset_v_set;
@@ -78,14 +80,16 @@ extern digital_PID_t leg_l_length_pid; // 左腿的腿长pd
 extern digital_PID_t leg_r_length_pid; // 右腿的腿长pd
 extern digital_PID_t leg_roll_position_pid; // 横滚角补偿pd
 extern digital_PID_t leg_roll_speed_pid; // 横滚角补偿pd
-extern pid_t leg_Tp_pid;   // 防劈叉补偿pd
-extern pid_t leg_turn_pid; // 转向pd
+extern digital_PID_t leg_Tp_pid;   // 防劈叉补偿pd
+extern digital_PID_t leg_turn_pid; // 转向pd
 
 // 保持腿长
 extern float leg_length_pid_kp;
 extern float leg_length_pid_ki;
 extern float leg_length_pid_kd;
 extern float leg_length_pid_max_out;
+
+extern const uint8_t ps_flag;
 
 extern void Leg_Saturate(float *in, float min, float max);
 extern void Leg_Pensation_Init( pid_t *Tp, pid_t *turn);

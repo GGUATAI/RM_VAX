@@ -46,6 +46,7 @@ vanguard_h7_x_rm_leg\ins_task.o: ../Drivers/STM32H7xx_HAL_Driver/Inc/stm32h7xx_h
 vanguard_h7_x_rm_leg\ins_task.o: D:\Keil_v5\ARM\ARMCOMPLIER506\Bin\..\include\stdbool.h
 vanguard_h7_x_rm_leg\ins_task.o: D:\Keil_v5\ARM\ARMCOMPLIER506\Bin\..\include\stdlib.h
 vanguard_h7_x_rm_leg\ins_task.o: D:\Keil_v5\ARM\ARMCOMPLIER506\Bin\..\include\string.h
+vanguard_h7_x_rm_leg\ins_task.o: D:\Keil_v5\ARM\ARMCOMPLIER506\Bin\..\include\stdio.h
 vanguard_h7_x_rm_leg\ins_task.o: ../Core/Inc/../../APP/Frame_Config.h
 vanguard_h7_x_rm_leg\ins_task.o: ../Middlewares/ST/ARM/DSP/Inc/arm_math.h
 vanguard_h7_x_rm_leg\ins_task.o: D:\Keil_v5\ARM\ARMCOMPLIER506\Bin\..\include\float.h
@@ -73,11 +74,9 @@ vanguard_h7_x_rm_leg\ins_task.o: ../Algorithm/EKF/QuaternionEKF.h
 vanguard_h7_x_rm_leg\ins_task.o: ../Algorithm/Kalman/kalman_filter.h
 vanguard_h7_x_rm_leg\ins_task.o: ..\APP\Remote_Control_Task.h
 vanguard_h7_x_rm_leg\ins_task.o: ../Module/SBUS/sbus.h
-vanguard_h7_x_rm_leg\ins_task.o: ../BSP/USART/bsp_usart.h
 vanguard_h7_x_rm_leg\ins_task.o: ../Core/Inc/usart.h
 vanguard_h7_x_rm_leg\ins_task.o: ..\APP\Observe_Task.h
-vanguard_h7_x_rm_leg\ins_task.o: ../Algorithm/VMC/VMC_Calc.h
-vanguard_h7_x_rm_leg\ins_task.o: ../Algorithm/Filter/filter.h
-vanguard_h7_x_rm_leg\ins_task.o: ../Algorithm/Mahony/mahony_filter.h
+vanguard_h7_x_rm_leg\ins_task.o: ../Algorithm/Filter/Mahony/mahony_filter.h
+vanguard_h7_x_rm_leg\ins_task.o: ../Algorithm/Filter/LPF/LPF.h
 vanguard_h7_x_rm_leg\ins_task.o: ../BSP/PWM/bsp_PWM.h
 vanguard_h7_x_rm_leg\ins_task.o: ../Core/Inc/tim.h
