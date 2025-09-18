@@ -87,14 +87,6 @@ static float v_r_temp;
 static float wheel_v_temp;
 static float fusion_v_data[2];
 
-float Q_1 = 1.0f;
-float Q_3 = 0.01f;
-float R_1 = 1.0f;
-float R_3 = 2000.0f;
-float leg_length_kp = 100.0f;
-float leg_length_kd = 15.0f;
-float temp_a = 1.0f;
-
 void Observe_Task( void *argument )
 {
 	while( INS.ins_flag == 0 )
@@ -166,13 +158,18 @@ void Observe_Task( void *argument )
 
 		wheel_v = v_wheel_moving_filter.aver_value * 0.95f + aver_v_observe * 0.05f;
 		
+		if(user_abs(wheel_v) <= 0.01f)
+		{
+			wheel_v = 0.0f;
+		}
+		
 		xvEstimateKF_Update( &vaEstimateKF, -INS.MotionAccel_b[1], wheel_v );
 		
-	    data_view[10] = wheel_v;
+	  data_view[10] = wheel_v;
 		data_view[11] = fusion_v_data[0];
 		data_view[12] = fusion_v_data[1];
-		data_view[13] = chassis_move.v_set;
-		data_view[14] = chassis_move.leg_set;
+		data_view[13] = chassis_move.x_filter;
+		data_view[14] = chassis_move.x_set;
 
 		if( observe_flag == 0 )
 		{
@@ -208,7 +205,7 @@ void Observe_Task( void *argument )
 				if( chassis_move.nomotion_start_cnt > 150 )
 				{
 					chassis_move.x_filter +=
-							wheel_v * dt * temp_a;//( chassis_move.v_filter - chassis_move.v_set ) * dt;
+							wheel_v * dt;//( chassis_move.v_filter - chassis_move.v_set ) * dt;
 				}
 			}
 		}

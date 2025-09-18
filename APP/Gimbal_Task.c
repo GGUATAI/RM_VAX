@@ -23,7 +23,7 @@ void Gimbal_Init(void)
 	osThreadAttr_t attr = {
 			.name = "Gimbal_Task" ,
 			.stack_size = 128 * 8 ,
-			.priority = (osPriority_t) osPriorityRealtime7 , };
+			.priority = (osPriority_t) osPriorityRealtime2 , };
 	gimbal_task_handel = osThreadNew(Gimbal_Task, NULL, &attr);
 }
 

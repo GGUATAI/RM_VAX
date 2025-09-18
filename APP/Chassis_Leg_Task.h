@@ -42,7 +42,7 @@ typedef struct
     uint8_t start_flag;          // 启动标志
     uint8_t body_offground_flag; // 车体离地标志
     uint8_t leg_length_change_flag;     // 腿长改变标志
-	uint8_t leg_control_flag;
+		uint8_t leg_control_flag;
 
     uint8_t jump_flag;  // 跳跃标志
     uint8_t jump_flag2; // 跳跃标志
@@ -92,6 +92,6 @@ extern float leg_length_pid_max_out;
 extern const uint8_t ps_flag;
 
 extern void Leg_Saturate(float *in, float min, float max);
-extern void Leg_Pensation_Init( pid_t *Tp, pid_t *turn);
+extern void Leg_Pensation_Init(void);
 
 #endif

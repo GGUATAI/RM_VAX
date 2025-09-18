@@ -206,4 +206,7 @@ float OLS_Smooth(Ordinary_Least_Squares_t *OLS, float deltax, float y);
 float Get_OLS_Derivative(Ordinary_Least_Squares_t *OLS);
 float Get_OLS_Smooth(Ordinary_Least_Squares_t *OLS);
 
+//判断是否出现NAN
+bool Judge_IF_NAN(float x );
+
 #endif

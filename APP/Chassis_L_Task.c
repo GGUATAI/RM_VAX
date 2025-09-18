@@ -33,14 +33,12 @@ osThreadId_t chassis_l_task_handel;
 float LQR_K_L[12] = PARA;
 
 static moving_average_filter_t left_F_N_maf;
-static lowpass_filter1p_info_t left_F_N_lpf;
+lowpass_filter1p_info_t left_F_N_lpf;
 static ramp_function_source_t *left_F_0_ramp;
 
 static void Chassis_L_Base_Init( chassis_leg_t *chassis, vmc_leg_t *vmc );
 
 static void Chassis_L_Feedback_Update( chassis_leg_t *chassis, vmc_leg_t *vmc, INS_t *ins );
-
-static void Left_Control( void );
 
 void Chassis_L_Init( void )
 {
@@ -65,6 +63,7 @@ void Chassis_L_Task( void *argument )
 	chassis_l_init_flag = 1;
 
 	uint32_t time = osKernelGetTickCount( );
+	
 	while( 1 )
 	{
 		Left_Control( );
@@ -96,7 +95,6 @@ ramp_init_config_t chassis_l_F0_forward_config = {
 
 static void Chassis_L_Base_Init( chassis_leg_t *chassis, vmc_leg_t *vmc )
 {
-
 	joint_motor_init( &chassis->joint_motor[2], 2, MIT_MODE ); // 发送id为2
 	joint_motor_init( &chassis->joint_motor[3], 3, MIT_MODE ); // 发送id为3
 
@@ -144,7 +142,7 @@ static void Chassis_L_Feedback_Update( chassis_leg_t *chassis, vmc_leg_t *vmc, I
 	chassis->pitch_gyro_l = vmc->d_pitch;
 }
 
-static void Left_Control( void )
+void Left_Control( void )
 {
 	static float err[6] = { 0.0f };
 	static uint32_t left_dwt = 0;
@@ -259,10 +257,6 @@ static void Left_Control( void )
 	chassis_left_leg.F_N = 140.05f + LowPass_Filter1p_Update( &left_F_N_lpf, chassis_left_leg.F_N );
 
 	VMC_FN_Ground_Detection_L( &chassis_left_leg, &left_F_N_maf, 20.0f );
-
-	data_view[6] = chassis_left_leg.F0;
-
-	data_view[7] = chassis_left_leg.F_N;
 
 	if( chassis_move.recover_flag == 0 && chassis_left_leg.F_N < 20.0f && chassis_move.leg_length_change_flag == 0 )
 	{

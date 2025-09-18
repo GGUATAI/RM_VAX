@@ -24,10 +24,10 @@
  */
 void LowPass_Filter1p_Init(lowpass_filter1p_info_t *LPF, float Alpha)
 {
-    LPF->Alpha = Alpha;
-    LPF->Input = 0;
-    LPF->Output = 0;
-	LPF->Initialized = true;
+  LPF->Alpha = Alpha;
+  LPF->Input = 0;
+  LPF->Output = 0;
+  LPF->Initialized = 0;
 }
 
 /**
@@ -99,38 +99,5 @@ float LowPass_Filter2p_Update(lowpass_filter2p_info_t *LPF, float Input)
     }
 	return LPF->Output[2];
 }
-
-//void MOVINGAVERAGEFILTER_Init(movingaverage_filter_t *MAF)
-//{
-//    MAF->Input = 0;
-//    memset(MAF->Output, 0, sizeof(MAF->Output));
-//    MAF->Initialized = false;
-//}
-//
-//float MovingAverageFilter_Update(movingaverage_filter_t *MAF, float Input)
-//{
-//
-//    MAF->Input = Input;
-//
-//    if (MAF->Initialized == false)
-//    {
-//        memset(MAF->Output, Input, sizeof(MAF->Output));
-//        MAF->Initialized = true;
-//    }
-//
-//    for (int i = 0; i < 9; i++)
-//    {
-//        MAF->Output[i] = MAF->Output[i + 1];
-//    }
-//    MAF->Output[9] = MAF->Input;
-//
-//    float sum = 0;
-//    for (int i = 0; i < 10; i++)
-//    {
-//        sum += MAF->Output[i];
-//    }
-//
-//    return sum / 10;
-//}
 
 //------------------------------------------------------------------------------

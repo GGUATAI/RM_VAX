@@ -1271,10 +1271,11 @@ ARM Macro Assembler    Page 20
               00000000 
 Command Line: --debug --xref --diag_suppress=9931 --cpu=Cortex-M7.fp.dp --apcs=
 interwork --depend=vanguard_h7_x_rm_leg\startup_stm32h723xx.d -ovanguard_h7_x_r
-m_leg\startup_stm32h723xx.o -I../Core/Inc -I.\RTE\_VANGUARD_H7_X_RM_Leg -ID:\Ke
-il_v5\ARM\CMSIS\5.9.0\CMSIS\Core\Include --predefine="__UVISION_VERSION SETA 53
-9" --predefine="_RTE_ SETA 1" --predefine="STM32H723xx SETA 1" --predefine="_RT
-E_ SETA 1" --list=startup_stm32h723xx.lst startup_stm32h723xx.s
+m_leg\startup_stm32h723xx.o -I../Core/Inc -I../Middlewares/ST/ARM/DSP/Inc -I.\R
+TE\_VANGUARD_H7_X_RM_Leg -ID:\electronic_information_technology\microcontroller
+_development\Arm\Packs\ARM\CMSIS\6.1.0\CMSIS\Core\Include --predefine="__UVISIO
+N_VERSION SETA 542" --predefine="STM32H723xx SETA 1" --predefine="_RTE_ SETA 1"
+ --list=startup_stm32h723xx.lst startup_stm32h723xx.s
 
 
 

@@ -91,7 +91,7 @@ void VMC_Calc_T_Joint( vmc_leg_t *vmc ) // 计算期望的关节输出力矩
 	vmc->torque_set[1] = vmc->j21 * vmc->F0 + vmc->j22 * vmc->Tp; // 得到RightBack的输出轴期望力矩，Tp为沿中心轴的力矩
 }
 
-void VMC_FN_Ground_Detection_R( vmc_leg_t *vmc, moving_average_filter_t *filter, float dead_line )
+uint8_t VMC_FN_Ground_Detection_R( vmc_leg_t *vmc, moving_average_filter_t *filter, float dead_line )
 {
 	static float F_temp;
 	F_temp = vmc->F_N;
@@ -112,7 +112,7 @@ void VMC_FN_Ground_Detection_R( vmc_leg_t *vmc, moving_average_filter_t *filter,
 	}
 }
 
-void VMC_FN_Ground_Detection_L( vmc_leg_t *vmc, moving_average_filter_t *filter, float dead_line )
+uint8_t VMC_FN_Ground_Detection_L( vmc_leg_t *vmc, moving_average_filter_t *filter, float dead_line )
 {
 	static float F_temp;
 	F_temp = vmc->F_N;
@@ -140,8 +140,15 @@ float LQR_K_Calc( float *coe, float len )
 
 void Leg_Force_Calc( vmc_leg_t *vmc )
 {
-	static float det = 0;
+	float det = 0;
+	
 	det = vmc->j11 * vmc->j22 - vmc->j12 * vmc->j21;
+	
+	if(det ==0)
+	{
+		return ;
+	}
+	
 	vmc->inv_j11 = vmc->j22 / det;
 	vmc->inv_j12 = -vmc->j21 / det;
 	vmc->inv_j21 = -vmc->j12 / det;

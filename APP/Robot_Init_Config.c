@@ -44,7 +44,7 @@ void V_Device_Init( void )
 	ws2812_instance = WS2812_Init( ws2812_config );
 	SBUS_Init( &huart5 );
 	GPRMC_Init( &huart1 );
-	Leg_Pensation_Init( &leg_Tp_pid, &leg_turn_pid);   // 补偿pid初始化
+	Leg_Pensation_Init();   // 补偿pid初始化
 	HAL_TIM_PWM_Start_IT( &htim1, TIM_CHANNEL_3 );
 	HAL_TIM_PWM_Start_IT( &htim1, TIM_CHANNEL_1 );//1Hz mid360 100msHigh 900msLow
 	HAL_TIM_PWM_Start_IT( &htim2, TIM_CHANNEL_3 );//10Hz haser

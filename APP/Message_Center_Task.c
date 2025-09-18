@@ -25,54 +25,61 @@ uint32_t message_center_diff;
 
 void Message_Center_Task( void *argument )
 {
-	uint32_t left_beat;
-	uint32_t right_beat;
+	uint32_t front_beat;
+	uint32_t back_beat;
 
 	uint32_t time = osKernelGetTickCount( );
 
-	left_beat = 0;
-	right_beat = 0;
+	front_beat = 0;
+	back_beat = 1;
 
 	while( 1 )
 	{
 		if( ( chassis_l_init_flag == 1 ) && ( chassis_r_init_flag == 1 ) )
 		{
-			left_beat++;
-			right_beat++;
+			front_beat++;
+			back_beat++;
 
 			if( chassis_move.start_flag == 1 )
 			{
-				if( ( left_beat % 2 ) == 0 )
+				if( ( front_beat % 2 ) == 0 )
 				{
 					DM_MIT_Control( &hfdcan1, chassis_move.joint_motor[3].para
 							.id, 0.0f, 0.0f, 0.0f, 0.0f, chassis_left_leg
 											.torque_set[1] ); // chassis_left_leg.torque_set[1]
 
-					DM_MIT_Control( &hfdcan1, chassis_move.joint_motor[2].para
-							.id, 0.0f, 0.0f, 0.0f, 0.0f, chassis_left_leg
-											.torque_set[0] ); // chassis_left_leg.torque_set[0]
+					DM_MIT_Control( &hfdcan1, chassis_move.joint_motor[0].para.id, 0.0f, 0.0f, 0.0f, 0.0f,
+									chassis_right_leg.torque_set[0] ); // chassis_right_leg.torque_set[0]
+
+//					DM_MIT_Control( &hfdcan1, chassis_move.joint_motor[2].para
+//							.id, 0.0f, 0.0f, 0.0f, 0.0f, chassis_left_leg
+//											.torque_set[0] ); // chassis_left_leg.torque_set[0]
 				}
-				else if( ( right_beat % 1 ) == 0 )
+				else if( ( back_beat % 2 ) == 0 )
 				{
 					DM_MIT_Control( &hfdcan1, chassis_move.joint_motor[1].para.id, 0.0f, 0.0f, 0.0f, 0.0f,
 									chassis_right_leg.torque_set[1] ); // chassis_right_leg.torque_set[1]
 
-					DM_MIT_Control( &hfdcan1, chassis_move.joint_motor[0].para.id, 0.0f, 0.0f, 0.0f, 0.0f,
-									chassis_right_leg.torque_set[0] ); // chassis_right_leg.torque_set[0]
+					DM_MIT_Control( &hfdcan1, chassis_move.joint_motor[2].para
+							.id, 0.0f, 0.0f, 0.0f, 0.0f, chassis_left_leg
+											.torque_set[0] ); // chassis_left_leg.torque_set[0]
+//					DM_MIT_Control( &hfdcan1, chassis_move.joint_motor[0].para.id, 0.0f, 0.0f, 0.0f, 0.0f,
+//									chassis_right_leg.torque_set[0] ); // chassis_right_leg.torque_set[0]
 				}
+
 				DJI3508_Control( &hfdcan3, chassis_move.wheel_motor[0].wheel_T,
 								 chassis_move.wheel_motor[1].wheel_T ); // 右边边轮毂电机
 			}
 			else if( chassis_move.start_flag == 0 )
 			{
-				if( ( left_beat % 2 ) == 0 )
+				if( ( front_beat % 2 ) == 0 )
 				{
 					DM_MIT_Control( &hfdcan1, chassis_move.joint_motor[3].para.id, 0.0f, 0.0f, 0.0f, 0.0f,
 									0.0f ); // chassis_left_leg.torque_set[1]
 					DM_MIT_Control( &hfdcan1, chassis_move.joint_motor[2].para
 							.id, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f ); // chassis_left_leg.torque_set[0]
 				}
-				else if( ( right_beat % 1 ) == 0 )
+				else if( ( back_beat % 1 ) == 0 )
 				{
 					DM_MIT_Control( &hfdcan1, chassis_move.joint_motor[1].para.id, 0.0f, 0.0f, 0.0f, 0.0f,
 									0.0f ); // chassis_right_leg.torque_set[1]
@@ -111,9 +118,15 @@ void Message_Center_Task( void *argument )
 		data_view[1] = chassis_move.roll;
 		data_view[2] = chassis_move.roll_set;
 		data_view[3] = chassis_move.leg_tp;
-		data_view[4] = leg_Tp_pid.p_out;
-		data_view[5] = leg_Tp_pid.d_out;
-		
+		data_view[4] = chassis_move.turn_T;
+		data_view[5] = chassis_move.total_yaw;
+
+		data_view[6] = chassis_right_leg.torque_set[0];
+		data_view[7] = chassis_right_leg.torque_set[1];
+
+		data_view[8] = chassis_left_leg.torque_set[0];
+		data_view[9] = chassis_left_leg.torque_set[1];
+
 
 		if( chassis_left_leg.off_ground_flag == 1 && chassis_right_leg.off_ground_flag == 1 )
 		{
@@ -125,37 +138,6 @@ void Message_Center_Task( void *argument )
 		else
 		{
 			chassis_move.body_offground_flag = 0;
-		}
-
-		if(ps_flag == 1)
-		{
-			if( ( chassis_move.nomotion_start_cnt > 150 ) && ( chassis_move.nomotion_start_cnt < 600 ) )
-			{
-				offset_pitch_set = 0.03f;
-				offset_x_filter = -0.333f;
-				offset_v_set = 0.0f;
-			}
-			else
-			{
-				offset_pitch_set = 0.09f;
-				offset_x_filter = -2.25f;
-				offset_v_set = 0.0f;
-			}
-		}
-		else if(ps_flag == 2)
-		{
-			if( ( chassis_move.nomotion_start_cnt > 150 ) )
-			{
-				offset_pitch_set = 0.03f;
-				offset_x_filter = -0.333f;
-				offset_v_set = 0.0f;
-			}
-			else
-			{
-				offset_pitch_set = 0.09f;
-				offset_x_filter = -2.25f;
-				offset_v_set = 0.0f;
-			}
 		}
 
 		if((chassis_right_leg.off_ground_flag == 1) && (chassis_left_leg.off_ground_flag == 1))

@@ -10,6 +10,8 @@ extern float LQR_K_L[12];
 
 extern uint8_t chassis_l_init_flag;
 
+extern void Left_Control( void );
+
 extern void Chassis_L_Init(void);
 extern void Chassis_L_Task(void *argument);
 

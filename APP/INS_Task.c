@@ -37,7 +37,9 @@ lowpass_filter1p_info_t  ins_gyro_lpf[3];
 lowpass_filter1p_info_t  ins_angle_lpf[3];
 
 mahony_filter_t mahony;
+
 Axis3f Gyro, Accel;
+
 float gravity[3] = { 0, 0, 9.81f };
 
 uint32_t INS_DWT_Count = 0;
@@ -50,7 +52,7 @@ void INS_Init( void )
 	osThreadAttr_t attr = {
 			.name = "INS_Task",
 			.stack_size = 128 * 8,
-			.priority = ( osPriority_t )osPriorityRealtime, };
+			.priority = ( osPriority_t )osPriorityRealtime6, };
 	INS_task_handel = osThreadNew( INS_Task, NULL, &attr );
 
 	Mahony_Init( &mahony, 1.0f, 0.0f, 0.001f );

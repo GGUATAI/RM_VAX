@@ -58,7 +58,7 @@ void Chassis_R_Task( void *argument )
 {
 	while( INS.ins_flag == 0 )
 	{ // 等待加速度收敛
-		osDelay( 2 );
+		osDelay( 5 );
 	}
 
 	Chassis_R_Base_Init( &chassis_move, &chassis_right_leg ); // 初始化右边两个关节电机和右边轮毂电机的id和控制模式、初始化腿部
@@ -254,12 +254,8 @@ static void Right_Control( void )
 	Leg_Force_Calc( &chassis_right_leg );
 
 	chassis_right_leg.F_N = 140.05f + LowPass_Filter1p_Update( &right_F_N_lpf, chassis_right_leg.F_N );
-
+	
 	VMC_FN_Ground_Detection_R( &chassis_right_leg, &right_F_N_maf, 20.0f );
-
-	data_view[8] = chassis_right_leg.F0;
-
-	data_view[9] = chassis_right_leg.F_N;
 
 	if( chassis_move.recover_flag == 0 && chassis_right_leg.F_N < 20.0f && chassis_move.leg_length_change_flag == 0 )
 	{ // 离地了

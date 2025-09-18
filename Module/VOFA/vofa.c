@@ -7,8 +7,10 @@
  */
 #include "vofa.h"
 #include "bsp_usart.h"
+
 #define MAX_BUFFER_SIZE 128
 uint8_t send_buf[MAX_BUFFER_SIZE];
+
 uint16_t cnt = 0;
 float data_view[20]={0};
 /**
